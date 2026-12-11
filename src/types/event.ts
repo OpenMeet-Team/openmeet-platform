@@ -149,7 +149,6 @@ export interface EventEntity {
   type: EventType
   location?: string
   locationOnline?: string
-  hasOnlineLink?: boolean // link exists but is hidden from this user
   lat?: number
   lon?: number
   image?: FileEntity | string

@@ -102,16 +102,6 @@ export const useEventStore = defineStore('event', {
           }
         }
 
-        // The online link is only sent to confirmed attendees, so fetch it now
-        if (this.event?.slug === slug && this.event.hasOnlineLink && response.data?.status === EventAttendeeStatus.Confirmed) {
-          try {
-            const res = await api.get(`/api/events/${slug}`)
-            this.event = { ...this.event, locationOnline: res.data.locationOnline }
-          } catch (error) {
-            logger.warn('Could not load the online link after RSVP:', error)
-          }
-        }
-
         return response.data
       } catch (error) {
         logger.error('Error in actionAttendEvent:', error)
