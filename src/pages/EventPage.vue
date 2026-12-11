@@ -393,6 +393,9 @@
                   class="text-underline text-blue"
                   >Online link
                 </q-btn>
+                <q-item-label v-else-if="event.hasOnlineLink" caption>
+                  Online link is shown to confirmed attendees
+                </q-item-label>
                 <q-item-label v-if="event.location" class="text-blue">
                   {{ event.location }}
                 </q-item-label>
@@ -800,6 +803,9 @@
                     class="text-underline text-blue"
                     >Online link
                   </q-btn>
+                  <q-item-label v-else-if="event.hasOnlineLink" caption>
+                    Online link is shown to confirmed attendees
+                  </q-item-label>
                   <q-item-label v-if="event.location" class="text-blue">
                     {{ event.location }}
                   </q-item-label>
