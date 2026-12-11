@@ -88,8 +88,8 @@
                 {{ formatDate(templateEvent.startDate) }}
                 <q-icon name="sym_r_location_on" class="q-ml-md q-mr-xs" v-if="templateEvent.location" />
                 <span v-if="templateEvent.location">{{ templateEvent.location }}</span>
-                <q-icon name="sym_r_public" class="q-ml-md q-mr-xs" v-if="templateEvent.locationOnline || templateEvent.hasOnlineLink" />
-                <span v-if="templateEvent.locationOnline || templateEvent.hasOnlineLink">Online</span>
+                <q-icon name="sym_r_public" class="q-ml-md q-mr-xs" v-if="templateEvent.locationOnline" />
+                <span v-if="templateEvent.locationOnline">Online</span>
                 <q-icon name="sym_r_group" class="q-ml-md q-mr-xs" />
                 <span>{{ templateEvent.maxAttendees || 'Unlimited' }} attendees</span>
               </div>
