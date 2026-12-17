@@ -307,7 +307,7 @@ import analyticsService from '../../services/analyticsService'
 import SpinnerComponent from '../common/SpinnerComponent.vue'
 import { useAuthStore } from '../../stores/auth-store'
 import dateFormatting from '../../composables/useDateFormatting'
-import { addHours } from 'date-fns'
+import { addDays, addHours } from 'date-fns'
 import { logger } from '../../utils/logger'
 import { ensureAbsoluteUrl } from '../../utils/urlUtils'
 import { fromZonedTime, toZonedTime } from 'date-fns-tz'
@@ -399,6 +399,13 @@ watch([() => eventData.value.endDate, () => eventData.value.startDate], ([newEnd
   }
 })
 
+// A duplicated event keeps its length: when only the start moves, the end moves with it
+watch(() => [eventData.value.startDate, eventData.value.endDate], ([newStart, newEnd], [oldStart, oldEnd]) => {
+  if (!props.duplicateEventSlug || !newStart || !oldStart || !newEnd || newEnd !== oldEnd) return
+  const shift = new Date(newStart).getTime() - new Date(oldStart).getTime()
+  eventData.value.endDate = new Date(new Date(newEnd).getTime() + shift).toISOString()
+})
+
 /**
  * Scrolls to and focuses the first form field with an error.
  * Called when form validation fails to help the user find the error.
@@ -442,6 +449,8 @@ const authStore = useAuthStore()
 const { warnIfNeeded: warnAtprotoIfNeeded } = useAtprotoPublishWarning()
 
 onMounted(() => {
+  // Set once a duplicated event has copied its dates, so the defaults below don't replace them
+  let datesCopied = false
   const promises = [
     categoriesApi.getAll().then(res => {
       categoryOptions.value = res.data
@@ -455,12 +464,12 @@ onMounted(() => {
         eventData.value.group = props.group.id as unknown as GroupEntity // Type assertion needed due to q-select emit-value behavior
       }
 
-      // Set initial date if provided
-      if (props.initialDate) {
+      // Set initial date if provided, unless a duplicated event has already set one
+      if (props.initialDate && !datesCopied) {
         // Convert YYYY-MM-DD format to ISO string with default time (5:00 PM)
         const dateObj = new Date(props.initialDate + 'T17:00:00')
         eventData.value.startDate = dateObj.toISOString()
-      } else if (!props.editEventSlug) {
+      } else if (!props.editEventSlug && !datesCopied) {
         // For new events without a preselected date, default to tomorrow at 5:00 PM
         const tomorrow = new Date()
         tomorrow.setDate(tomorrow.getDate() + 1)
@@ -491,6 +500,7 @@ onMounted(() => {
     promises.push(
       eventsApi.getBySlug(props.duplicateEventSlug).then(res => {
         const sourceEvent = res.data
+        const timeZone = sourceEvent.timeZone || dateFormatting.getUserTimezone()
 
         // Copy fields that should be duplicated
         eventData.value = {
@@ -511,12 +521,14 @@ onMounted(() => {
           allowWaitlist: sourceEvent.allowWaitlist,
           requireGroupMembership: sourceEvent.requireGroupMembership,
           group: sourceEvent.group?.id as unknown as GroupEntity,
-          timeZone: sourceEvent.timeZone || dateFormatting.getUserTimezone()
+          timeZone,
+          ...duplicateDates(sourceEvent, timeZone)
         }
+        datesCopied = !!sourceEvent.startDate
 
         // Show notification after promises resolve
         setTimeout(() => {
-          success('Event details copied. Please set a new date and time.')
+          success('Event details copied. Pick a new date.')
         }, 100)
       }).catch(err => {
         console.error('Failed to load event to duplicate:', err)
@@ -525,6 +537,19 @@ onMounted(() => {
     )
   }
 })
+
+// A duplicated event keeps the source's time of day (in its time zone) and length.
+// Only the date is new: the date passed in, or tomorrow
+const duplicateDates = (source: EventEntity, timeZone: string) => {
+  if (!source.startDate) return {}
+  const sourceStart = toZonedTime(new Date(source.startDate), timeZone)
+  const start = props.initialDate ? new Date(props.initialDate + 'T00:00:00') : addDays(toZonedTime(new Date(), timeZone), 1)
+  start.setHours(sourceStart.getHours(), sourceStart.getMinutes(), 0, 0)
+  const startDate = fromZonedTime(start, timeZone)
+  if (!source.endDate) return { startDate: startDate.toISOString() }
+  const length = new Date(source.endDate).getTime() - new Date(source.startDate).getTime()
+  return { startDate: startDate.toISOString(), endDate: new Date(startDate.getTime() + length).toISOString() }
+}
 
 interface Props { editEventSlug?: string, duplicateEventSlug?: string, group?: GroupEntity, initialDate?: string }
 

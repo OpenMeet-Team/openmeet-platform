@@ -9,7 +9,7 @@ import { EventEntity } from '../../../../../src/types'
 // must not call series endpoints, and must edit an event that belongs to a series
 // as an ordinary event, without sending series or recurrence fields.
 
-const { requests, seriesEvent } = vi.hoisted(() => {
+const { requests, delays, notifications, seriesEvent } = vi.hoisted(() => {
   const seriesEvent = {
     id: 7,
     ulid: 'ulid-7',
@@ -36,17 +36,28 @@ const { requests, seriesEvent } = vi.hoisted(() => {
     recurrenceCount: 10,
     recurrenceDescription: 'Weekly on Tuesday'
   }
-  return { requests: [] as { method: string, url: string, body?: unknown }[], seriesEvent }
+  return {
+    requests: [] as { method: string, url: string, body?: unknown }[],
+    // Milliseconds to hold back the response for a URL
+    delays: {} as Record<string, number>,
+    notifications: { success: vi.fn() },
+    seriesEvent
+  }
 })
 
 vi.mock('../../../../../src/boot/axios', () => {
+  const answer = (url: string) => {
+    if (url === '/api/categories' || url === '/api/groups/me') return { data: [] }
+    if (url.startsWith('/api/event-series')) {
+      return { data: { slug: 'weekly-meetup', name: 'Weekly meetup', timeZone: 'America/New_York', recurrenceRule: { frequency: 'WEEKLY' } } }
+    }
+    return { data: JSON.parse(JSON.stringify(seriesEvent)) }
+  }
   const respond = (method: string, url: string, body?: unknown) => {
     requests.push({ method, url, body })
-    if (url === '/api/categories' || url === '/api/groups/me') return Promise.resolve({ data: [] })
-    if (url.startsWith('/api/event-series')) {
-      return Promise.resolve({ data: { slug: 'weekly-meetup', name: 'Weekly meetup', timeZone: 'America/New_York', recurrenceRule: { frequency: 'WEEKLY' } } })
-    }
-    return Promise.resolve({ data: JSON.parse(JSON.stringify(seriesEvent)) })
+    const delay = delays[url]
+    if (delay) return new Promise(resolve => setTimeout(() => resolve(answer(url)), delay))
+    return Promise.resolve(answer(url))
   }
   return {
     api: {
@@ -73,7 +84,7 @@ vi.mock('../../../../../src/services/analyticsService', () => ({
 }))
 
 vi.mock('../../../../../src/composables/useNotification', () => ({
-  useNotification: () => ({ notify: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() })
+  useNotification: () => ({ notify: vi.fn(), success: notifications.success, error: vi.fn(), warning: vi.fn(), info: vi.fn() })
 }))
 
 vi.mock('../../../../../src/composables/useAtprotoPublishWarning', () => ({
@@ -136,10 +147,13 @@ describe('EventFormBasicComponent - event series are no longer available', () =>
 
   beforeEach(() => {
     requests.length = 0
+    for (const url of Object.keys(delays)) delete delays[url]
+    notifications.success.mockClear()
   })
 
   afterEach(() => {
     wrapper?.unmount()
+    vi.useRealTimers()
   })
 
   it('does not offer a repeat option on a new event', async () => {
@@ -198,5 +212,82 @@ describe('EventFormBasicComponent - event series are no longer available', () =>
 
     expect(requests.filter(r => SERIES_URL.test(r.url)).map(r => `${r.method} ${r.url}`)).toEqual([])
     expect(requests.filter(r => r.method === 'patch')).toEqual([])
+  })
+
+  describe('duplicating keeps the time, so the organizer only picks a new date', () => {
+    // The source meets 6:00 to 8:00 PM New York time (2030-03-05 23:00 to 01:00 UTC)
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2030-02-01T15:00:00.000Z'))
+    })
+
+    const startDateInput = () => wrapper.find('[data-cy="event-start-date"] input[data-cy="datetime-component-date-input"]')
+    const startTimeInput = () => wrapper.find('[data-cy="event-start-date"] input[data-cy="datetime-component-time-input"]')
+
+    it('copies the start time and length onto tomorrow, and keeps them when the date changes', async () => {
+      wrapper = mountForm({ duplicateEventSlug: 'weekly-meetup-1' })
+      await flush()
+
+      const form = wrapper.vm as unknown as { eventData: EventEntity, onPublish: () => Promise<void> }
+      // Tomorrow in New York, at the source's 6:00 PM, two hours long
+      expect(form.eventData.startDate).toBe('2030-02-02T23:00:00.000Z')
+      expect(form.eventData.endDate).toBe('2030-02-03T01:00:00.000Z')
+      expect((startTimeInput().element as HTMLInputElement).value).toBe('6:00 PM')
+
+      // The organizer changes only the date, to a day after the clocks change
+      await startDateInput().setValue('2030-03-12')
+      await startDateInput().trigger('keyup', { key: 'Enter' })
+      await flush()
+
+      expect(form.eventData.startDate).toBe('2030-03-12T22:00:00.000Z')
+      expect(form.eventData.endDate).toBe('2030-03-13T00:00:00.000Z')
+      expect((startTimeInput().element as HTMLInputElement).value).toBe('6:00 PM')
+
+      await form.onPublish()
+      await flush()
+
+      const creates = requests.filter(r => r.method === 'post' && r.url === '/api/events')
+      expect(creates).toHaveLength(1)
+      const payload = creates[0].body as Record<string, unknown>
+      expect(payload.name).toBe('Weekly meetup')
+      expect(payload.startDate).toBe('2030-03-12T22:00:00.000Z')
+      expect(payload.endDate).toBe('2030-03-13T00:00:00.000Z')
+      expect(payload.timeZone).toBe('America/New_York')
+      for (const field of SERIES_FIELDS) {
+        expect(payload, `create payload should not carry ${field}`).not.toHaveProperty(field)
+      }
+      expect(requests.filter(r => SERIES_URL.test(r.url)).map(r => `${r.method} ${r.url}`)).toEqual([])
+    })
+
+    it('keeps the copied time when the groups list loads after the event', async () => {
+      delays['/api/groups/me'] = 50
+      wrapper = mountForm({ duplicateEventSlug: 'weekly-meetup-1' })
+      await new Promise(resolve => setTimeout(resolve, 150))
+      await flush()
+
+      const form = wrapper.vm as unknown as { eventData: EventEntity }
+      expect(form.eventData.startDate).toBe('2030-02-02T23:00:00.000Z')
+      expect(form.eventData.endDate).toBe('2030-02-03T01:00:00.000Z')
+    })
+
+    it('keeps the copied time when the event loads after the form is shown', async () => {
+      delays['/api/events/weekly-meetup-1'] = 50
+      wrapper = mountForm({ duplicateEventSlug: 'weekly-meetup-1' })
+      await new Promise(resolve => setTimeout(resolve, 150))
+      await flush()
+
+      const form = wrapper.vm as unknown as { eventData: EventEntity }
+      expect(form.eventData.startDate).toBe('2030-02-02T23:00:00.000Z')
+      expect(form.eventData.endDate).toBe('2030-02-03T01:00:00.000Z')
+      expect((startTimeInput().element as HTMLInputElement).value).toBe('6:00 PM')
+    })
+
+    it('asks the organizer to pick a new date', async () => {
+      wrapper = mountForm({ duplicateEventSlug: 'weekly-meetup-1' })
+      await flush()
+      await new Promise(resolve => setTimeout(resolve, 150))
+
+      expect(notifications.success).toHaveBeenCalledWith('Event details copied. Pick a new date.')
+    })
   })
 })

@@ -4,6 +4,7 @@ import { Quasar } from 'quasar'
 import EventFormBasicComponent from '../../../../../src/components/event/EventFormBasicComponent.vue'
 import { eventsApi } from '../../../../../src/api/events'
 import { EventType, EventVisibility } from '../../../../../src/types'
+import { formatInTimeZone } from 'date-fns-tz'
 
 // Mock the APIs
 vi.mock('../../../../../src/api/events', () => ({
@@ -150,9 +151,11 @@ describe('EventFormBasicComponent - Duplication Feature', () => {
     // Verify timezone is copied from source event
     expect(eventData.timeZone).toBe('America/Los_Angeles')
 
-    // Verify dates are NOT copied (should use defaults)
+    // Verify the date is NOT copied, but the time of day (in the event's time zone) and length are
     expect(eventData.startDate).not.toBe(sourceEvent.startDate)
     expect(eventData.endDate).not.toBe(sourceEvent.endDate)
+    expect(formatInTimeZone(eventData.startDate, 'America/Los_Angeles', 'HH:mm')).toBe('10:00')
+    expect(new Date(eventData.endDate as string).getTime() - new Date(eventData.startDate).getTime()).toBe(2 * 60 * 60 * 1000)
 
     // Verify API was called with correct slug
     expect(eventsApi.getBySlug).toHaveBeenCalledWith('test-event')
