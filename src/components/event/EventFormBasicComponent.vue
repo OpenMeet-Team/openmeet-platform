@@ -495,7 +495,7 @@ onMounted(() => {
         // Copy fields that should be duplicated
         eventData.value = {
           ...eventData.value,
-          name: sourceEvent.name + ' (Copy)',
+          name: sourceEvent.name,
           description: sourceEvent.description,
           location: sourceEvent.location,
           locationOnline: sourceEvent.locationOnline,

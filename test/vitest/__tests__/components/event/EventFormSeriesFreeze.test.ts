@@ -181,7 +181,7 @@ describe('EventFormBasicComponent - event series are no longer available', () =>
     await flush()
 
     const form = wrapper.vm as unknown as { eventData: EventEntity, onPublish: () => Promise<void> }
-    expect(form.eventData.name).toBe('Weekly meetup (Copy)')
+    expect(form.eventData.name).toBe('Weekly meetup')
     expect(wrapper.find('[data-cy="event-recurring-toggle"]').exists()).toBe(false)
 
     await form.onPublish()
@@ -190,7 +190,7 @@ describe('EventFormBasicComponent - event series are no longer available', () =>
     const creates = requests.filter(r => r.method === 'post' && r.url === '/api/events')
     expect(creates).toHaveLength(1)
     const payload = creates[0].body as Record<string, unknown>
-    expect(payload.name).toBe('Weekly meetup (Copy)')
+    expect(payload.name).toBe('Weekly meetup')
     expect(payload.slug).toBeFalsy()
     for (const field of SERIES_FIELDS) {
       expect(payload, `create payload should not carry ${field}`).not.toHaveProperty(field)

@@ -127,7 +127,7 @@ describe('EventFormBasicComponent - Duplication Feature', () => {
     const eventData = wrapper.vm.eventData
 
     // Verify copied fields
-    expect(eventData.name).toBe('Test Event (Copy)')
+    expect(eventData.name).toBe('Test Event')
     expect(eventData.description).toBe('Test description')
     expect(eventData.location).toBe('123 Test St')
     expect(eventData.locationOnline).toBe('https://example.com/meeting')
@@ -310,7 +310,7 @@ describe('EventFormBasicComponent - Duplication Feature', () => {
     expect(eventData.seriesId).toBeUndefined()
 
     // But other fields are copied
-    expect(eventData.name).toBe('Weekly Meetup (Copy)')
+    expect(eventData.name).toBe('Weekly Meetup')
     expect(eventData.description).toBe('Weekly gathering')
   })
 })
