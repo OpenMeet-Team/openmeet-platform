@@ -21,7 +21,6 @@ The frontend web application for [OpenMeet](https://platform.openmeet.net) — a
 
 <p align="center">
   <img src="docs/screenshots/group-detail.png" width="32%" alt="Group detail - Community page with members and description" />
-  <img src="docs/screenshots/event-series.png" width="32%" alt="Event series - Recurring events with attendees and map" />
   <img src="docs/screenshots/event-detail.png" width="32%" alt="Event detail - RSVP, chat, activity feed, and upcoming dates" />
 </p>
 
