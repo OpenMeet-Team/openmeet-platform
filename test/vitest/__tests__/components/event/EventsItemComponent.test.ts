@@ -245,4 +245,38 @@ describe('EventsItemComponent.vue', () => {
       expect(badgesContainer.exists()).toBe(true)
     })
   })
+
+  // Event series are no longer available: an event in a series is listed as an ordinary event
+  describe('Event that belongs to a series', () => {
+    it('shows no series badge', () => {
+      const event = createMockEvent({
+        seriesSlug: 'weekly-meetup',
+        series: { id: 3, slug: 'weekly-meetup', name: 'Weekly meetup series', recurrenceRule: {} }
+      })
+
+      const wrapper = shallowMount(EventsItemComponent, {
+        props: { event },
+        global: {
+          stubs: {
+            'router-link': {
+              template: '<a><slot /></a>'
+            },
+            'q-img': true,
+            'q-badge': {
+              template: '<span class="q-badge"><slot /></span>'
+            },
+            'q-icon': {
+              template: '<i :data-icon="name"></i>',
+              props: ['name']
+            }
+          }
+        }
+      })
+
+      expect(wrapper.text()).toContain('Test Event')
+      expect(wrapper.text()).not.toContain('Weekly meetup series')
+      expect(wrapper.text()).not.toContain('Weekly Meetup')
+      expect(wrapper.find('[data-icon="sym_r_event_repeat"]').exists()).toBe(false)
+    })
+  })
 })
