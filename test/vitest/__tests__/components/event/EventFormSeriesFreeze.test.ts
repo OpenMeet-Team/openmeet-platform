@@ -175,4 +175,28 @@ describe('EventFormBasicComponent - event series are no longer available', () =>
     expect(requests.filter(r => SERIES_URL.test(r.url)).map(r => `${r.method} ${r.url}`)).toEqual([])
     expect(requests.filter(r => r.method === 'post').map(r => r.url)).toEqual([])
   })
+
+  it('duplicates an event that belongs to a series as a new ordinary event', async () => {
+    wrapper = mountForm({ duplicateEventSlug: 'weekly-meetup-1' })
+    await flush()
+
+    const form = wrapper.vm as unknown as { eventData: EventEntity, onPublish: () => Promise<void> }
+    expect(form.eventData.name).toBe('Weekly meetup (Copy)')
+    expect(wrapper.find('[data-cy="event-recurring-toggle"]').exists()).toBe(false)
+
+    await form.onPublish()
+    await flush()
+
+    const creates = requests.filter(r => r.method === 'post' && r.url === '/api/events')
+    expect(creates).toHaveLength(1)
+    const payload = creates[0].body as Record<string, unknown>
+    expect(payload.name).toBe('Weekly meetup (Copy)')
+    expect(payload.slug).toBeFalsy()
+    for (const field of SERIES_FIELDS) {
+      expect(payload, `create payload should not carry ${field}`).not.toHaveProperty(field)
+    }
+
+    expect(requests.filter(r => SERIES_URL.test(r.url)).map(r => `${r.method} ${r.url}`)).toEqual([])
+    expect(requests.filter(r => r.method === 'patch')).toEqual([])
+  })
 })
