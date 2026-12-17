@@ -2,9 +2,17 @@ import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { quasar, transformAssetUrls } from '@quasar/vite-plugin'
 import tsconfigPaths from 'vite-tsconfig-paths'
+import { fileURLToPath } from 'node:url'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  resolve: {
+    // Quasar's folder aliases used by src/router/routes.ts, so tests can load the routes
+    alias: {
+      pages: fileURLToPath(new URL('./src/pages', import.meta.url)),
+      layouts: fileURLToPath(new URL('./src/layouts', import.meta.url))
+    }
+  },
   test: {
     environment: 'happy-dom',
     setupFiles: [
