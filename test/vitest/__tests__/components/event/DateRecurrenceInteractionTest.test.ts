@@ -7,7 +7,6 @@ import { createPinia, setActivePinia } from 'pinia'
 // Import the key components involved in the bug
 import DatetimeComponent from '../../../../../src/components/common/DatetimeComponent.vue'
 import RecurrenceComponent from '../../../../../src/components/event/RecurrenceComponent.vue'
-import EventFormBasicComponent from '../../../../../src/components/event/EventFormBasicComponent.vue'
 
 // Install Quasar for testing
 installQuasarPlugin({ plugins: { Notify } })
@@ -85,99 +84,6 @@ describe('Date and Recurrence Interaction Tests', () => {
     vi.clearAllMocks()
   })
 
-  // New test case specifically targeting the end time scenario
-  it('should maintain correct day of week when setting both start and end times', async () => {
-    // Mount the parent component that integrates both DatetimeComponent and RecurrenceComponent
-    const wrapper = mount(EventFormBasicComponent, {
-      global: {
-        stubs: {
-          'q-markdown': true, // Stub complex components
-          'vue-router': true
-        }
-      }
-    })
-
-    await wrapper.vm.$nextTick()
-    await vi.runAllTimersAsync()
-
-    // Set initial date - May 14, 2025 (a Wednesday) with timezone in Asia/Tokyo
-    const testStartDate = '2025-05-14T14:00:00.000Z'
-    wrapper.vm.eventData.startDate = testStartDate
-    wrapper.vm.eventData.timeZone = 'Asia/Tokyo' // UTC+9
-
-    // Set an end date and time (3 hours later)
-    const testEndDate = '2025-05-14T17:00:00.000Z'
-    wrapper.vm.eventData.endDate = testEndDate
-
-    await wrapper.vm.$nextTick()
-
-    // Enable recurrence
-    wrapper.vm.isRecurring = true
-    await wrapper.vm.$nextTick()
-    await vi.runAllTimersAsync()
-
-    // Get references to the DatetimeComponents
-    const startDateComponent = wrapper.findAllComponents(DatetimeComponent)[0]
-    const endDateComponent = wrapper.findAllComponents(DatetimeComponent)[1]
-    expect(startDateComponent.exists()).toBeTruthy()
-    expect(endDateComponent.exists()).toBeTruthy()
-
-    // Simulate user interactions:
-    // 1. First, update the end date through its date picker
-    // This sometimes triggers timezone conversion issues
-    endDateComponent.vm.onDateUpdate('2025-05-14')
-    await wrapper.vm.$nextTick()
-    await vi.runAllTimersAsync()
-
-    // 2. Then update the start date through its date picker
-    // This is where the day shift bug might appear
-    startDateComponent.vm.onDateUpdate('2025-05-14')
-    await wrapper.vm.$nextTick()
-    await vi.runAllTimersAsync()
-
-    // Get a reference to the RecurrenceComponent and check its state
-    const recurrenceComponent = wrapper.findComponent(RecurrenceComponent)
-    expect(recurrenceComponent.exists()).toBeTruthy()
-
-    // Print detailed debug info about the dates and timezone conversions
-    console.log('EventFormBasicComponent eventData after date selection:', {
-      startDate: wrapper.vm.eventData.startDate,
-      endDate: wrapper.vm.eventData.endDate,
-      timeZone: wrapper.vm.eventData.timeZone
-    })
-
-    // Extract date components for human readability
-    const startDateObj = new Date(wrapper.vm.eventData.startDate)
-    console.log('Start date components:', {
-      iso: startDateObj.toISOString(),
-      date: startDateObj.getUTCDate(),
-      dayOfWeek: startDateObj.getUTCDay(), // 0-6, where 0 is Sunday
-      dayName: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][startDateObj.getUTCDay()]
-    })
-
-    // Check RecurrenceComponent's selected day - this is where the bug would appear
-    if (recurrenceComponent.vm.selectedDays) {
-      console.log('RecurrenceComponent selectedDays after date selection:', recurrenceComponent.vm.selectedDays)
-
-      // BUG TEST: Should still be Wednesday (WE) but might be Tuesday (TU) if bug is present
-      expect(recurrenceComponent.vm.selectedDays[0]).toBe('WE')
-    }
-
-    if (recurrenceComponent.vm.monthlyWeekday) {
-      console.log('RecurrenceComponent monthlyWeekday after date selection:', recurrenceComponent.vm.monthlyWeekday)
-
-      // With our new behavior, monthlyWeekday is not automatically updated
-      // when initializing the monthly recurrence. Instead, we need to manually
-      // set it to match the actual day. This is why it's still 'MO'.
-      // To make it match the selected day, we'd need to explicitly set it.
-      recurrenceComponent.vm.monthlyWeekday = 'WE'
-      await wrapper.vm.$nextTick()
-
-      // Now verify it's correctly set
-      expect(recurrenceComponent.vm.monthlyWeekday).toBe('WE')
-    }
-  })
-
   // Test the DatetimeComponent's behavior with day selection
   it('should preserve the exact day when selected in DatetimeComponent', async () => {
     // Mount the DatetimeComponent with a specific date
@@ -249,65 +155,6 @@ describe('Date and Recurrence Interaction Tests', () => {
     console.log('RecurrenceComponent selected days:', wrapper.vm.selectedDays)
     console.log('RecurrenceComponent weekday:', wrapper.vm.monthlyWeekday)
     console.log('RecurrenceComponent position:', wrapper.vm.monthlyPosition)
-  })
-
-  // Test the specific bug reported where the day shifts and the pattern shows the wrong day of week
-  it('should show the correct day of week in pattern when a date is selected', async () => {
-    // Mount the parent component that integrates both DatetimeComponent and RecurrenceComponent
-    const wrapper = mount(EventFormBasicComponent, {
-      global: {
-        stubs: {
-          'q-markdown': true, // Stub complex components
-          'vue-router': true
-        }
-      }
-    })
-
-    await wrapper.vm.$nextTick()
-    await vi.runAllTimersAsync()
-
-    // Get a reference to the DatetimeComponent
-    const datetimeComponent = wrapper.findComponent(DatetimeComponent)
-    expect(datetimeComponent.exists()).toBeTruthy()
-
-    // Set initial date - May 14, 2025 (a Wednesday)
-    const testDate = '2025-05-14T14:00:00.000Z'
-    wrapper.vm.eventData.startDate = testDate
-    await wrapper.vm.$nextTick()
-
-    // Enable recurrence
-    wrapper.vm.isRecurring = true
-    await wrapper.vm.$nextTick()
-    await vi.runAllTimersAsync()
-
-    // Get a reference to the RecurrenceComponent
-    const recurrenceComponent = wrapper.findComponent(RecurrenceComponent)
-    expect(recurrenceComponent.exists()).toBeTruthy()
-
-    // Verify the RecurrenceComponent's selected day of week
-    // This is the critical test - the selected day should be Wednesday (WE)
-    // since May 14, 2025 is a Wednesday
-    console.log('EventFormBasicComponent startDate:', wrapper.vm.eventData.startDate)
-
-    // If we can access the RecurrenceComponent's internal state
-    if (recurrenceComponent.vm.selectedDays) {
-      console.log('RecurrenceComponent selectedDays:', recurrenceComponent.vm.selectedDays)
-
-      // BUG REPRODUCTION TEST:
-      // In the buggy version, this might show 'TU' (Tuesday) instead of 'WE' (Wednesday)
-      // due to timezone conversion issues between the components
-      expect(recurrenceComponent.vm.selectedDays[0]).toBe('WE')
-    }
-
-    // With our new behavior, we need to explicitly set monthlyWeekday
-    if (recurrenceComponent.vm.monthlyWeekday) {
-      // First, manually set it to match the current day
-      recurrenceComponent.vm.monthlyWeekday = 'WE'
-      await wrapper.vm.$nextTick()
-
-      // Now verify it's correct
-      expect(recurrenceComponent.vm.monthlyWeekday).toBe('WE')
-    }
   })
 
   // Test a more extreme timezone case that might trigger the day shift bug

@@ -2,7 +2,7 @@ import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
 import EventAttendanceButton from '../../../../../src/components/event/EventAttendanceButton.vue'
-import { EventAttendeeStatus, GroupPermission, EventAttendeePermission } from '../../../../../src/types'
+import { EventAttendeeStatus } from '../../../../../src/types'
 import { installPinia } from '../../../install-pinia'
 
 installQuasarPlugin()
@@ -26,8 +26,7 @@ const mockEventStore = {
   getterUserHasPermission: vi.fn(),
   actionGetEventBySlug: vi.fn(),
   actionAttendEvent: vi.fn(),
-  actionCancelAttending: vi.fn(),
-  actionMaterializeOccurrence: vi.fn()
+  actionCancelAttending: vi.fn()
 }
 
 const mockAuthStore = {
@@ -80,110 +79,12 @@ describe('EventAttendanceButton.vue', () => {
     mockAuthStore.getUserId = 'user123'
   })
 
-  describe('Template View Permission Logic', () => {
-    it('shows schedule button for series owner', () => {
-      mockAuthStore.getUserId = 'series-owner-id'
-
-      wrapper = shallowMount(EventAttendanceButton, {
-        props: {
-          event: mockEvent,
-          isTemplateView: true,
-          templateDate: '2024-01-01T00:00:00Z'
-        }
-      })
-
-      const scheduleButton = wrapper.find('[data-cy="event-template-materialize-button"]')
-      expect(scheduleButton.exists()).toBe(true)
-
-      const unauthorizedButton = wrapper.find('[data-cy="event-template-unauthorized-button"]')
-      expect(unauthorizedButton.exists()).toBe(false)
-    })
-
-    it('shows schedule button for user with group manage permissions', () => {
-      mockEventStore.getterGroupMemberHasPermission.mockImplementation(
-        (permission) => permission === GroupPermission.ManageEvents
-      )
-
-      wrapper = shallowMount(EventAttendanceButton, {
-        props: {
-          event: mockEvent,
-          isTemplateView: true,
-          templateDate: '2024-01-01T00:00:00Z'
-        }
-      })
-
-      const scheduleButton = wrapper.find('[data-cy="event-template-materialize-button"]')
-      expect(scheduleButton.exists()).toBe(true)
-
-      const unauthorizedButton = wrapper.find('[data-cy="event-template-unauthorized-button"]')
-      expect(unauthorizedButton.exists()).toBe(false)
-    })
-
-    it('shows schedule button for user with event manage permissions', () => {
-      mockEventStore.getterUserHasPermission.mockImplementation(
-        (permission) => permission === EventAttendeePermission.ManageEvent
-      )
-
-      wrapper = shallowMount(EventAttendanceButton, {
-        props: {
-          event: mockEvent,
-          isTemplateView: true,
-          templateDate: '2024-01-01T00:00:00Z'
-        }
-      })
-
-      const scheduleButton = wrapper.find('[data-cy="event-template-materialize-button"]')
-      expect(scheduleButton.exists()).toBe(true)
-
-      const unauthorizedButton = wrapper.find('[data-cy="event-template-unauthorized-button"]')
-      expect(unauthorizedButton.exists()).toBe(false)
-    })
-
-    it('shows unauthorized message for regular users', () => {
-      wrapper = shallowMount(EventAttendanceButton, {
-        props: {
-          event: mockEvent,
-          isTemplateView: true,
-          templateDate: '2024-01-01T00:00:00Z'
-        }
-      })
-
-      const unauthorizedButton = wrapper.find('[data-cy="event-template-unauthorized-button"]')
-      expect(unauthorizedButton.exists()).toBe(true)
-      expect(unauthorizedButton.attributes('disable')).toBeDefined()
-      expect(unauthorizedButton.attributes('color')).toBe('grey-6')
-
-      const scheduleButton = wrapper.find('[data-cy="event-template-materialize-button"]')
-      expect(scheduleButton.exists()).toBe(false)
-    })
-
-    it('shows unauthorized message for unauthenticated users', () => {
-      mockAuthStore.isFullyAuthenticated = false
-
-      wrapper = shallowMount(EventAttendanceButton, {
-        props: {
-          event: mockEvent,
-          isTemplateView: true,
-          templateDate: '2024-01-01T00:00:00Z'
-        }
-      })
-
-      const unauthorizedButton = wrapper.find('[data-cy="event-template-unauthorized-button"]')
-      expect(unauthorizedButton.exists()).toBe(true)
-      expect(unauthorizedButton.attributes('disable')).toBeDefined()
-
-      const scheduleButton = wrapper.find('[data-cy="event-template-materialize-button"]')
-      expect(scheduleButton.exists()).toBe(false)
-    })
-  })
-
   describe('User Attendance Flow', () => {
     it('provides RSVP options for users who have not responded', async () => {
       wrapper = shallowMount(EventAttendanceButton, {
         props: {
           event: mockEvent,
-          attendee: null,
-          isTemplateView: false
+          attendee: null
         }
       })
 
@@ -208,8 +109,7 @@ describe('EventAttendanceButton.vue', () => {
       wrapper = shallowMount(EventAttendanceButton, {
         props: {
           event: eventWithApproval,
-          attendee: null,
-          isTemplateView: false
+          attendee: null
         }
       })
 
@@ -225,8 +125,7 @@ describe('EventAttendanceButton.vue', () => {
       wrapper = shallowMount(EventAttendanceButton, {
         props: {
           event: mockEvent,
-          attendee,
-          isTemplateView: false
+          attendee
         }
       })
 
@@ -244,8 +143,7 @@ describe('EventAttendanceButton.vue', () => {
       wrapper = shallowMount(EventAttendanceButton, {
         props: {
           event: mockEvent,
-          attendee,
-          isTemplateView: false
+          attendee
         }
       })
 
@@ -262,8 +160,7 @@ describe('EventAttendanceButton.vue', () => {
       wrapper = shallowMount(EventAttendanceButton, {
         props: {
           event: mockEvent,
-          attendee,
-          isTemplateView: false
+          attendee
         }
       })
 
@@ -280,8 +177,7 @@ describe('EventAttendanceButton.vue', () => {
       wrapper = shallowMount(EventAttendanceButton, {
         props: {
           event: mockEvent,
-          attendee,
-          isTemplateView: false
+          attendee
         }
       })
 
@@ -304,8 +200,7 @@ describe('EventAttendanceButton.vue', () => {
       wrapper = shallowMount(EventAttendanceButton, {
         props: {
           event: eventWithApproval,
-          attendee,
-          isTemplateView: false
+          attendee
         }
       })
 
@@ -320,8 +215,7 @@ describe('EventAttendanceButton.vue', () => {
       wrapper = shallowMount(EventAttendanceButton, {
         props: {
           event: mockEvent,
-          attendee: null,
-          isTemplateView: false
+          attendee: null
         }
       })
 

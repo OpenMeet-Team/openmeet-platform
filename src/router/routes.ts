@@ -37,12 +37,11 @@ const routes: RouteRecordRaw[] = [
           }
         ]
       },
+      // Event series are no longer available; old series links land on a notice
       {
-        path: 'event-series',
-        children: [
-          { path: 'create', name: 'CreateEventSeriesPage', component: () => import('pages/CreateEventSeriesPage.vue') },
-          { path: ':slug', name: 'EventSeriesPage', component: () => import('pages/EventSeriesPage.vue') }
-        ]
+        path: 'event-series/:pathMatch(.*)*',
+        name: 'EventSeriesUnavailablePage',
+        component: () => import('pages/EventSeriesUnavailablePage.vue')
       },
       {
         path: 'groups',

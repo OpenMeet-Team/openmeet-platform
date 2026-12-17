@@ -35,7 +35,6 @@
                 <!-- Event Start Date -->
                 <div>
                   <DatetimeComponent data-cy="event-start-date" required label="Starting date and time *"
-                    ref="startDateInputRef"
                     v-model="eventData.startDate" :timeZone="eventData.timeZone" @update:timeZone="eventData.timeZone = $event"
                     @update:time-info="handleStartTimeInfo"
                     reactive-rules :rules="[(val: string) => !!val || 'Date is required']" />
@@ -62,87 +61,6 @@
                   </div>
 
                 </template>
-
-                <!-- Recurrence Component with Series Creation -->
-                <div v-if="eventData.startDate" class="q-mt-md">
-                  <div class="text-subtitle2 q-mb-sm q-pl-sm">Recurrence</div>
-
-                  <q-checkbox
-                    data-cy="event-recurring-toggle"
-                    v-model="isRecurring"
-                    label="Make this a recurring event"
-                    :disable="!!eventData.seriesSlug"
-                    @click="onRecurrenceToggleClick"
-                  />
-
-                  <!-- Add warning message when event is part of a series -->
-                  <div v-if="eventData.seriesSlug" class="text-caption text-negative q-mt-xs">
-                    <q-icon name="sym_r_warning" size="xs" class="q-mr-xs" aria-hidden="true" />
-                    This event is already part of a series and cannot be made recurring again.
-                  </div>
-
-                  <!-- Series Options shown when recurrence is enabled -->
-                  <template v-if="isRecurring">
-                    <div class="q-pa-md q-mt-sm rounded-borders recurrence-container">
-                      <!-- Info about event series -->
-                      <div v-if="!eventData.seriesSlug" class="text-body2 q-mb-md q-pa-sm rounded-borders recurrence-info">
-                        <q-icon name="sym_r_info" class="q-mr-xs" color="info" aria-hidden="true" />
-                        This will create an event series. All events in the series will share the same basic information.
-                      </div>
-
-                      <!-- Info about existing event series -->
-                      <div v-else class="text-body2 q-mb-md q-pa-sm rounded-borders recurrence-info">
-                        <q-icon name="sym_r_info" class="q-mr-xs" color="info" aria-hidden="true" />
-                        This event is part of an existing series. Editing the recurrence pattern will affect all future events in the series.
-                      </div>
-
-                      <!-- Series Name -->
-                      <q-input
-                        data-cy="series-name-input"
-                        v-model="seriesFormData.name"
-                        label="Series Title"
-                        filled
-                        maxlength="80"
-                        counter
-                        class="q-mb-md"
-                        :readonly="!!eventData.seriesSlug"
-                        :rules="[(val) => !!val || 'Series title is required']"
-                      />
-
-                      <!-- Series Description -->
-                      <q-input
-                        data-cy="series-description-input"
-                        v-model="seriesFormData.description"
-                        label="Series Description (optional)"
-                        filled
-                        type="textarea"
-                        autogrow
-                        class="q-mb-md"
-                        :readonly="!!eventData.seriesSlug"
-                      />
-
-                      <!-- Recurrence Pattern -->
-                      <RecurrenceComponent
-                        ref="recurrenceComponentRef"
-                        v-model="recurrenceRule"
-                        :is-recurring="true"
-                        v-model:time-zone="eventData.timeZone"
-                        :start-date="eventData.startDate"
-                        :hide-toggle="true"
-                        :series-slug="eventData.seriesSlug"
-                        @update:start-date="updateStartDate"
-                        @update:model-value="handleRecurrenceRuleUpdate"
-                      />
-
-                      <!-- Show the series information when viewing a series event -->
-                      <div v-if="eventData.seriesSlug" class="text-caption q-mt-md q-pa-sm rounded-borders recurrence-info">
-                        <q-icon name="sym_r_info" class="q-mr-xs" color="info" aria-hidden="true" />
-                        This event is part of the series "<strong>{{ seriesFormData.name }}</strong>".
-                        Any changes to the recurrence pattern will affect all future events in the series.
-                      </div>
-                    </div>
-                  </template>
-                </div>
               </div>
             </q-card-section>
           </q-card>
@@ -364,7 +282,7 @@
         <q-btn data-cy="event-cancel" no-caps outline label="Cancel" @click="$emit('close')" />
         <q-btn data-cy="event-save-draft" no-caps outline label="Save as draft"
           v-if="canSaveAsDraft" @click="onSaveDraft" />
-        <q-btn data-cy="event-publish" no-caps color="primary" :label="isRecurring ? 'Publish Series' : 'Publish'"
+        <q-btn data-cy="event-publish" no-caps color="primary" label="Publish"
           @click="onPublish" />
       </div>
     </q-form>
@@ -373,15 +291,14 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch, nextTick, computed } from 'vue'
-import { CategoryEntity, EventEntity, EventStatus, EventType, EventVisibility, FileEntity, GroupEntity, RecurrenceRule } from '../../types'
+import { onMounted, ref, watch, computed } from 'vue'
+import { CategoryEntity, EventEntity, EventStatus, EventType, EventVisibility, FileEntity, GroupEntity } from '../../types'
 import LocationComponent from '../common/LocationComponent.vue'
 import { useNotification } from '../../composables/useNotification'
 import { useAtprotoPublishWarning } from '../../composables/useAtprotoPublishWarning'
 import UploadComponent from '../common/UploadComponent.vue'
 import { eventsApi } from '../../api/events'
 import DatetimeComponent from '../common/DatetimeComponent.vue'
-import RecurrenceComponent from './recurrence-component-shim'
 import { categoriesApi } from '../../api/categories'
 import { getHumanReadableDateDifference } from '../../utils/dateUtils'
 import { QForm } from 'quasar'
@@ -390,13 +307,10 @@ import analyticsService from '../../services/analyticsService'
 import SpinnerComponent from '../common/SpinnerComponent.vue'
 import { useAuthStore } from '../../stores/auth-store'
 import dateFormatting from '../../composables/useDateFormatting'
-import { eventSeriesApi } from '../../api/event-series'
-import { toBackendRecurrenceRule } from '../../utils/recurrenceUtils'
 import { addHours } from 'date-fns'
 import { logger } from '../../utils/logger'
 import { ensureAbsoluteUrl } from '../../utils/urlUtils'
-import { fromZonedTime, toZonedTime } from 'date-fns-tz' // formatInTimeZone moved to RecurrenceComponent
-import type RecurrenceComponentType from './recurrence-component-shim'
+import { fromZonedTime, toZonedTime } from 'date-fns-tz'
 
 const { success, error } = useNotification()
 const onEventImageSelect = (file: FileEntity) => {
@@ -406,7 +320,7 @@ const onEventImageSelect = (file: FileEntity) => {
 const categoryOptions = ref<CategoryEntity[]>([])
 const groupsOptions = ref<GroupEntity[]>([])
 
-const emit = defineEmits(['created', 'updated', 'close', 'series-created'])
+const emit = defineEmits(['created', 'updated', 'close'])
 const formRef = ref<QForm | null>(null)
 const isLoading = ref<boolean>(false)
 
@@ -439,20 +353,6 @@ const eventData = ref<EventEntity>({
   lastSyncedAt: null,
   timeZone: dateFormatting.getUserTimezone(),
   group: undefined
-  // Removed recurrence-related fields
-})
-
-// Recurrence and series controls
-const isRecurring = ref(false)
-const recurrenceRule = ref<RecurrenceRule>({
-  frequency: 'WEEKLY'
-})
-
-// Series data kept separate from event data
-const seriesFormData = ref({
-  name: '',
-  description: '',
-  timeZone: dateFormatting.getUserTimezone()
 })
 
 // Tab for description editor (edit/preview)
@@ -482,72 +382,6 @@ const hasEndDate = ref(!!eventData.value.endDate)
 
 // End date validation error state
 const endDateError = ref<string>('')
-
-// Reference to recurrence component for accessing occurrence preview
-const recurrenceComponentRef = ref<InstanceType<typeof RecurrenceComponentType> | null>(null)
-
-// Now that all reactive variables are initialized, set up watchers
-// Watch for changes in the seriesSlug specifically to update isRecurring state and load series data
-watch(() => eventData.value.seriesSlug, async (newSeriesSlug, oldSeriesSlug) => {
-  // Only proceed if seriesSlug actually changed
-  if (newSeriesSlug && newSeriesSlug !== oldSeriesSlug) {
-    isRecurring.value = true
-    logger.debug('Event is part of series, enabling recurring mode:', newSeriesSlug)
-
-    // Load the series information to get the recurrence rule
-    try {
-      await loadSeriesInformation(newSeriesSlug)
-      // Refresh occurrences after loading series data
-      if (isRecurring.value) {
-        refreshOccurrencesPreview()
-      }
-    } catch (err) {
-      console.error('Failed to load series information:', err)
-      error('Failed to load series information')
-    }
-  } else if (!newSeriesSlug && oldSeriesSlug) {
-    // SeriesSlug was removed, disable recurring mode
-    isRecurring.value = false
-  }
-}, { immediate: true })
-
-// Watch for changes in the start date and refresh occurrences preview
-watch(() => eventData.value.startDate, (newStartDate) => {
-  if (newStartDate && isRecurring.value && recurrenceRule.value.frequency) {
-    refreshOccurrencesPreview()
-  }
-})
-
-// Watch for event name changes to sync with series name
-watch(() => eventData.value.name, (newName) => {
-  if (!seriesFormData.value.name || seriesFormData.value.name === '') {
-    seriesFormData.value.name = newName ? `${newName} Series` : ''
-  }
-})
-
-// Watch for description changes to sync with series description
-watch(() => eventData.value.description, (newDesc) => {
-  if (!seriesFormData.value.description || seriesFormData.value.description === '') {
-    seriesFormData.value.description = newDesc || ''
-  }
-})
-
-// Watch for recurrence toggle to update series name and refresh occurrences when enabled
-watch(() => isRecurring.value, (isEnabled) => {
-  if (isEnabled && eventData.value.name) {
-    seriesFormData.value.name = `${eventData.value.name} Series`
-
-    // Initialize recurrence rule if empty
-    if (!recurrenceRule.value.frequency) {
-      recurrenceRule.value.frequency = 'WEEKLY'
-    }
-
-    // Only try to refresh if we have a start date
-    if (eventData.value.startDate && recurrenceComponentRef.value) {
-      recurrenceComponentRef.value.refreshOccurrencesPreview()
-    }
-  }
-})
 
 // Watch for end date changes to validate against start date
 watch([() => eventData.value.endDate, () => eventData.value.startDate], ([newEndDate, newStartDate]) => {
@@ -648,24 +482,7 @@ onMounted(() => {
 
   isLoading.value = true
   // Wait for all promises to resolve and then set loaded to true
-  Promise.all(promises).then(async () => {
-    // Check if the loaded event has a seriesSlug and handle initial setup
-    if (eventData.value.seriesSlug) {
-      isRecurring.value = true
-      logger.debug('Event is part of series, enabling recurring mode:', eventData.value.seriesSlug)
-
-      try {
-        await loadSeriesInformation(eventData.value.seriesSlug)
-        // Refresh occurrences after loading series data
-        if (isRecurring.value) {
-          refreshOccurrencesPreview()
-        }
-      } catch (err) {
-        console.error('Failed to load series information:', err)
-        error('Failed to load series information')
-      }
-    }
-  }).finally(() => {
+  Promise.all(promises).finally(() => {
     isLoading.value = false
   })
 
@@ -709,69 +526,27 @@ onMounted(() => {
   }
 })
 
-// Function to load series data including recurrence rule
-const loadSeriesInformation = async (seriesSlug: string): Promise<void> => {
-  logger.debug(`Loading series information for: ${seriesSlug}`)
-  isLoading.value = true
-
-  try {
-    // Fetch the series information
-    const seriesResponse = await eventSeriesApi.getBySlug(seriesSlug)
-    const seriesData = seriesResponse.data
-
-    // Log the series data for debugging
-    logger.debug('Series data loaded:', seriesData)
-
-    // Update series form data
-    seriesFormData.value.name = seriesData.name || ''
-    seriesFormData.value.description = seriesData.description || ''
-
-    // Update timezone if not already set
-    if (seriesData.timeZone && (!eventData.value.timeZone || eventData.value.timeZone === '')) {
-      eventData.value.timeZone = seriesData.timeZone
-    }
-
-    // Set the recurrence rule from the series
-    if (seriesData.recurrenceRule) {
-      logger.debug('Setting recurrence rule from series:', seriesData.recurrenceRule)
-
-      // Convert from backend RecurrenceRuleDto to frontend RecurrenceRule format if needed
-      // The frontend RecurrenceComponent expects 'frequency', 'byweekday', etc.
-      const convertedRule: Partial<RecurrenceRule> = {
-        frequency: seriesData.recurrenceRule.frequency as RecurrenceRule['frequency'],
-        interval: seriesData.recurrenceRule.interval,
-        count: seriesData.recurrenceRule.count,
-        until: seriesData.recurrenceRule.until,
-        bymonth: seriesData.recurrenceRule.bymonth,
-        bymonthday: seriesData.recurrenceRule.bymonthday,
-        bysetpos: seriesData.recurrenceRule.bysetpos,
-        wkst: seriesData.recurrenceRule.wkst
-      }
-
-      // Handle the byweekday property
-      if (seriesData.recurrenceRule.byweekday) {
-        convertedRule.byweekday = seriesData.recurrenceRule.byweekday
-      }
-
-      // Update the recurrence rule state - ensure frequency is set to satisfy the type requirement
-      recurrenceRule.value = {
-        frequency: convertedRule.frequency || 'WEEKLY',
-        ...convertedRule
-      }
-    }
-  } catch (err) {
-    console.error(`Error loading series data for ${seriesSlug}:`, err)
-    throw err // Re-throw to allow the caller to handle the error
-  } finally {
-    isLoading.value = false
-  }
-}
-
 interface Props { editEventSlug?: string, duplicateEventSlug?: string, group?: GroupEntity, initialDate?: string }
 
 const props = withDefaults(defineProps<Props>(), {
   editEventSlug: undefined
 })
+
+// Event series are no longer available: an event that belongs to a series is
+// saved as an ordinary event, without its series or recurrence fields
+const SERIES_FIELDS = [
+  'seriesId',
+  'seriesSlug',
+  'series',
+  'isRecurring',
+  'isRecurrenceException',
+  'originalDate',
+  'recurrenceRule',
+  'recurrenceExceptions',
+  'recurrenceUntil',
+  'recurrenceCount',
+  'recurrenceDescription'
+] as const
 
 const onSubmit = async () => {
   // Apply the status based on the pending action (publish or draft)
@@ -808,9 +583,12 @@ const onSubmit = async () => {
     storeState: authStore.$state
   })
 
-  // Always remove recurrence fields from event data
+  // Always remove series and recurrence fields from event data
   const event = {
     ...eventData.value
+  }
+  for (const field of SERIES_FIELDS) {
+    delete event[field]
   }
 
   // Normalize online link URL to ensure it has a protocol
@@ -847,14 +625,7 @@ const onSubmit = async () => {
   }
 
   try {
-    // Check if user wants to create a recurring series
-    if (isRecurring.value && recurrenceRule.value.frequency) {
-      // This is a series creation path
-      await createEventSeries(event)
-    } else {
-      // This is the standard single event path
-      await createOrUpdateSingleEvent(event)
-    }
+    await createOrUpdateSingleEvent(event)
   } catch (err: unknown) {
     console.error('Failed to create/update event:', err)
     const axiosError = err as { response?: { data?: { message?: string } } }
@@ -921,155 +692,6 @@ const createOrUpdateSingleEvent = async (event: EventEntity) => {
     const axiosError = err as { response?: { data?: { message?: string } } }
     const errorMessage = axiosError.response?.data?.message || 'Failed to create/update event'
     error(errorMessage)
-    throw err
-  }
-}
-
-// Function to handle creating a recurring event series
-const createEventSeries = async (event: EventEntity) => {
-  try {
-    // Debug log to see what's in the event object
-    logger.debug('Event data being used for series template:', JSON.stringify(event, null, 2))
-
-    // Make sure recurrenceRule has the required frequency property
-    if (!recurrenceRule.value.frequency) {
-      recurrenceRule.value.frequency = 'WEEKLY'
-    }
-
-    // Debug log the recurrenceRule before conversion
-    logger.debug('Event series recurrence rule before conversion:', JSON.stringify(recurrenceRule.value))
-
-    // Convert frontend RecurrenceRule to backend RecurrenceRuleDto format
-    const mappedRule = toBackendRecurrenceRule(recurrenceRule.value)
-
-    // Debug log the mapped rule
-    logger.debug('Mapped recurrence rule for series API:', JSON.stringify(mappedRule))
-
-    let templateEvent
-
-    // Check if this event is already part of a series to prevent duplicate creation
-    if (event.seriesSlug) {
-      logger.debug(`Event is already part of series ${event.seriesSlug}. Skipping series creation.`)
-      // Just update the existing event and return
-      const updatePayload = {
-        ...event,
-        sendNotifications: sendNotifications.value
-      }
-      const updateResponse = await eventsApi.update(event.slug, updatePayload)
-      emit('updated', updateResponse.data)
-      success('Event updated successfully')
-      warnAtprotoIfNeeded()
-
-      return
-    }
-
-    // When converting an existing event to a recurring event:
-    // 1. If event.slug exists, we're in edit mode and should UPDATE the existing event
-    //    instead of creating a new one to prevent duplicate events
-    // 2. Only create a new event when we're not in edit mode (new event creation)
-    if (event.slug) {
-      // Update the existing event first
-      const updatePayload = {
-        ...event,
-        sendNotifications: sendNotifications.value
-      }
-      const updateResponse = await eventsApi.update(event.slug, updatePayload)
-      templateEvent = updateResponse.data
-
-      logger.debug('Updated existing event to use as template:', templateEvent)
-    } else {
-      // Create a new template event
-      const eventResponse = await eventsApi.create(event)
-      templateEvent = eventResponse.data
-
-      logger.debug('Created template event:', templateEvent)
-    }
-
-    // Create the series from the template
-    const seriesCreationData = {
-      recurrenceRule: mappedRule,
-      timeZone: event.timeZone,
-      name: seriesFormData.value.name || event.name,
-      description: seriesFormData.value.description || event.description
-    }
-
-    logger.debug('Creating series with data:', seriesCreationData)
-    const response = await eventSeriesApi.createSeriesFromEvent(templateEvent.slug, seriesCreationData)
-    const createdSeries = response.data
-
-    logger.debug('Created series response:', createdSeries)
-
-    // IMPORTANT: After creating the series, fetch the template event again to get
-    // the updated version with the seriesSlug set
-    try {
-      const refreshedEventResponse = await eventsApi.getBySlug(templateEvent.slug)
-      const refreshedEvent = refreshedEventResponse.data
-      logger.debug('Refreshed template event after series creation:', refreshedEvent)
-
-      if (refreshedEvent && refreshedEvent.seriesSlug === createdSeries.slug) {
-        logger.debug('Confirmed event is linked to series:', refreshedEvent.seriesSlug)
-        // Use the correct emit event based on whether we're in edit mode
-        if (event.slug) {
-          emit('updated', refreshedEvent)
-        } else {
-          emit('created', refreshedEvent)
-        }
-
-        // Notify user
-        success(`Event series "${createdSeries.name}" created successfully`)
-        warnAtprotoIfNeeded()
-
-        // Track analytics
-        analyticsService.trackEvent('event_series_created', {
-          series_id: createdSeries.id,
-          name: createdSeries.name,
-          source: event.sourceType || 'web'
-        })
-
-        return
-      }
-    } catch (refreshError) {
-      console.error('Error refreshing template event:', refreshError)
-      // Continue with fallback logic below if refresh fails
-    }
-
-    // Fallback to original logic if we couldn't get the refreshed event
-    if (createdSeries.templateEvent && createdSeries.templateEvent.slug) {
-      logger.debug('Using template event from series response:', createdSeries.templateEvent)
-      // Use the correct emit event based on whether we're in edit mode
-      if (event.slug) {
-        emit('updated', createdSeries.templateEvent)
-      } else {
-        emit('created', createdSeries.templateEvent)
-      }
-    } else if (createdSeries.events && createdSeries.events.length > 0) {
-      // Fallback to the first event in the events array if available
-      logger.debug('Using first event from series response:', createdSeries.events[0])
-      // Use the correct emit event based on whether we're in edit mode
-      if (event.slug) {
-        emit('updated', createdSeries.events[0])
-      } else {
-        emit('created', createdSeries.events[0])
-      }
-    } else {
-      // Last resort, emit the series for the parent to handle
-      logger.debug('No events found in series, emitting series-created')
-      emit('series-created', createdSeries)
-    }
-
-    // Notify user
-    success(`Event series "${createdSeries.name}" created successfully`)
-    warnAtprotoIfNeeded()
-
-    // Track analytics
-    analyticsService.trackEvent('event_series_created', {
-      series_id: createdSeries.id,
-      name: createdSeries.name,
-      source: event.sourceType || 'web'
-    })
-  } catch (err) {
-    console.error('Failed to create event series:', err)
-    error('Failed to create event series')
     throw err
   }
 }
@@ -1160,78 +782,6 @@ const handleEndTimeInfo = (timeInfo: { originalHours: number, originalMinutes: n
 // This function is intentionally removed as it's no longer used
 // The DatetimeComponent now handles all timezone conversions correctly
 
-const updateStartDate = (newStartDate: string) => {
-  // Simply use the date as provided - trust DatetimeComponent's handling
-  eventData.value.startDate = newStartDate
-
-  logger.debug('Start date updated:', eventData.value.startDate)
-}
-
-// Formatting is now handled by RecurrenceComponent
-
-// Weekday formatting is now handled by RecurrenceComponent
-
-// Occurrences preview functionality is now handled by RecurrenceComponent
-const refreshOccurrencesPreview = () => {
-  // Delegate to the recurrence component
-  if (recurrenceComponentRef.value) {
-    recurrenceComponentRef.value.refreshOccurrencesPreview()
-  }
-}
-
-// Handle updates to the recurrence rule from the RecurrenceComponent
-const handleRecurrenceRuleUpdate = async (newRule: RecurrenceRule) => {
-  logger.debug('Recurrence rule updated from component event:', newRule)
-
-  // If this is a series event, update the event series immediately
-  if (eventData.value.seriesSlug && newRule?.frequency) {
-    logger.debug('Series event recurrence rule updated, updating series:', eventData.value.seriesSlug)
-
-    try {
-      // Convert frontend RecurrenceRule to backend RecurrenceRuleDto format
-      const mappedRule = toBackendRecurrenceRule(newRule)
-      logger.debug('Mapped recurrence rule for series update:', mappedRule)
-
-      // Update the event series with the new recurrence rule
-      const updateData = {
-        recurrenceRule: mappedRule,
-        timeZone: eventData.value.timeZone
-      }
-
-      const response = await eventSeriesApi.update(eventData.value.seriesSlug, updateData)
-      logger.debug('Successfully updated event series recurrence rule:', response.data)
-
-      // Update the series data in our form
-      if (response.data.recurrenceRule) {
-        recurrenceRule.value = newRule
-      }
-
-      success('Event series recurrence pattern updated successfully')
-    } catch (err) {
-      console.error('Failed to update event series recurrence rule:', err)
-      error('Failed to update recurrence pattern')
-    }
-  }
-
-  // The recurrence component will handle refreshing occurrences internally
-}
-
-// Ensure date input is blurred before enabling recurrence
-const onRecurrenceToggleClick = async () => {
-  // Try to blur the date input if it exists
-  await nextTick()
-  const dateInputComponent = startDateInputRef.value
-  if (dateInputComponent && dateInputComponent.$el) {
-    // Find the actual input element inside the DatetimeComponent
-    const input = dateInputComponent.$el.querySelector('[data-cy="datetime-component-date-input"]')
-    if (input && typeof input.blur === 'function') {
-      input.blur()
-    }
-  }
-}
-
-const startDateInputRef = ref()
-
 /**
  * @testing
  * - Set `eventData.startDate` and `eventData.timeZone` directly in tests.
@@ -1241,7 +791,6 @@ const startDateInputRef = ref()
 defineExpose({
   eventData,
   setEndDate,
-  refreshOccurrencesPreview,
   sendNotifications,
   onPublish,
   scrollToFirstError,
@@ -1292,27 +841,6 @@ defineExpose({
     margin-left: 0;
     padding-left: 16px;
     color: rgba(0, 0, 0, 0.7);
-  }
-}
-
-.recurrence-container {
-  background-color: rgba(0, 0, 0, 0.03);
-
-  :deep(.q-dark) &, .body--dark & {
-    background-color: rgba(255, 255, 255, 0.07);
-  }
-
-  :deep(.q-field__native), :deep(.q-field__prefix), :deep(.q-field__suffix), :deep(.q-field__input) {
-    color: inherit;
-  }
-}
-
-.recurrence-info {
-  background-color: rgba(0, 100, 255, 0.08);
-
-  :deep(.q-dark) &, .body--dark & {
-    background-color: rgba(0, 100, 255, 0.15);
-    color: white;
   }
 }
 

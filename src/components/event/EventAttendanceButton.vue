@@ -15,31 +15,6 @@
       </template>
     </q-btn>
 
-    <!-- Template View State - Only for authorized users -->
-    <q-btn
-      data-cy="event-template-materialize-button"
-      v-else-if="isTemplateView && canMaterializeEvent"
-      color="primary"
-      outline
-      @click="handleTemplateAttend"
-      :label="'RSVP: Schedule & attend this event'"
-      no-caps
-      class="full-width"
-    />
-
-    <!-- Template View - Unauthorized users -->
-    <q-btn
-      data-cy="event-template-unauthorized-button"
-      v-else-if="isTemplateView && !canMaterializeEvent"
-      color="grey-6"
-      outline
-      disable
-      no-caps
-      class="full-width"
-    >
-      Only organizers can schedule events
-    </q-btn>
-
     <!-- Event has ended - show status or message -->
     <q-card
       v-else-if="hasEventEnded"
@@ -315,7 +290,6 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from 'vue'
 import { useQuasar } from 'quasar'
-import { useRouter } from 'vue-router'
 import { useEventStore } from '../../stores/event-store'
 import { useAuthStore } from '../../stores/auth-store'
 import {
@@ -323,8 +297,6 @@ import {
   EventAttendeeEntity,
   EventAttendeeStatus
 } from '../../types'
-import { GroupPermission } from '../../types/group'
-import { EventAttendeePermission } from '../../types/event'
 import { useAuth } from '../../composables/useAuth'
 import { useAtprotoPublishWarning } from '../../composables/useAtprotoPublishWarning'
 import { useAuthSession } from '../../boot/auth-session'
@@ -333,7 +305,6 @@ import { logger } from '../../utils/logger'
 import QuickRSVPDialog from '../auth/QuickRSVPDialog.vue'
 
 const $q = useQuasar()
-const router = useRouter()
 const eventStore = useEventStore()
 const authStore = useAuthStore()
 const { goToLogin } = useAuth()
@@ -343,8 +314,6 @@ const authSession = useAuthSession()
 const props = defineProps<{
   event: EventEntity;
   attendee?: EventAttendeeEntity | null;
-  isTemplateView?: boolean;
-  templateDate?: string;
 }>()
 
 const loading = ref(false)
@@ -371,22 +340,6 @@ const getErrorMessage = (error: unknown, fallbackMessage: string): string => {
   }
   return fallbackMessage
 }
-
-// Check if user can materialize events (schedule new occurrences)
-const canMaterializeEvent = computed(() => {
-  if (!authStore.isFullyAuthenticated) return false
-
-  // Check if user is the series owner
-  const isSeriesOwner = props.event?.series?.user?.id === authStore.getUserId
-
-  // Check if user has group management permissions
-  const hasGroupManagePermission = eventStore.getterGroupMemberHasPermission(GroupPermission.ManageEvents)
-
-  // Check if user has event management permissions
-  const hasEventManagePermission = eventStore.getterUserHasPermission(EventAttendeePermission.ManageEvent)
-
-  return isSeriesOwner || hasGroupManagePermission || hasEventManagePermission
-})
 
 // Check if user needs to join group before being able to attend
 const needsToJoinGroup = computed(() => {
@@ -548,66 +501,6 @@ onMounted(async () => {
     initialLoading.value = false
   }
 })
-
-// Handle attendance for template view (unmaterialized event)
-const handleTemplateAttend = async () => {
-  if (!authStore.isFullyAuthenticated) {
-    // Save the intent to attend after login
-    logger.debug('User not authenticated, opening login')
-    goToLogin()
-    return
-  }
-
-  try {
-    loading.value = true
-
-    // First, verify auth status to ensure token is valid
-    await authSession.checkAuthStatus()
-
-    // Check if we have all required data
-    if (!props.event.seriesSlug || !props.templateDate) {
-      throw new Error('Missing series slug or template date for materialization')
-    }
-
-    logger.debug('Materializing occurrence:', props.event.seriesSlug)
-
-    // Materialize the occurrence first using the centralized function
-    // Pass false to prevent auto-navigation
-    const materializedEvent = await eventStore.actionMaterializeOccurrence(
-      props.event.seriesSlug,
-      props.templateDate,
-      false // Don't auto-navigate
-    )
-
-    // Then attend the newly materialized event
-    const status = materializedEvent.requireApproval
-      ? EventAttendeeStatus.Pending
-      : EventAttendeeStatus.Confirmed
-
-    logger.debug('Attending materialized event:', materializedEvent.slug)
-    await eventStore.actionAttendEvent(materializedEvent.slug, { status })
-
-    // Show success notification
-    $q.notify({
-      type: 'positive',
-      message: materializedEvent.requireApproval
-        ? 'Event scheduled! Request sent for attendance approval.'
-        : 'Event scheduled! You are now attending this event.'
-    })
-    warnAtprotoIfNeeded()
-
-    // Navigate to the materialized event using Vue Router
-    await router.push({ name: 'EventPage', params: { slug: materializedEvent.slug } })
-  } catch (error) {
-    console.error('Error materializing and attending event:', error)
-    $q.notify({
-      type: 'negative',
-      message: getErrorMessage(error, 'Failed to schedule and join event. Please try again.')
-    })
-  } finally {
-    loading.value = false
-  }
-}
 
 const handleAttend = async () => {
   if (!authStore.isFullyAuthenticated) {

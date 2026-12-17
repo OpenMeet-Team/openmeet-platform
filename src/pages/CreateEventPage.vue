@@ -17,7 +17,6 @@
       :group="preselectedGroup"
       :initial-date="route.query.date as string"
       @created="onEventCreated"
-      @series-created="handleSeriesCreated"
       @close="onClose"
     />
   </q-page>
@@ -26,7 +25,6 @@
 <script setup lang="ts">
 import EventFormComponent from '../components/event/EventFormBasicComponent.vue'
 import { useRouter, useRoute } from 'vue-router'
-import { EventSeriesEntity } from '../types/event-series'
 import { EventEntity, GroupEntity } from '../types'
 import { ref, onMounted } from 'vue'
 import { groupsApi } from '../api/groups'
@@ -67,21 +65,6 @@ const onEventCreated = (event: EventEntity) => {
     }
   } else {
     console.error('Cannot navigate: event is missing slug property', event)
-  }
-}
-
-// Handle navigation when a series is created
-const handleSeriesCreated = (series: EventSeriesEntity) => {
-  console.log('Series created, trying to navigate to first event:', series)
-  if (series.templateEventSlug) {
-    router.push({ name: 'EventPage', params: { slug: series.templateEventSlug } })
-  } else if (series.events && series.events.length > 0) {
-    const firstEvent = series.events[0]
-    if (firstEvent.slug) {
-      router.push({ name: 'EventPage', params: { slug: firstEvent.slug } })
-    }
-  } else {
-    router.push({ name: 'HomePage' })
   }
 }
 

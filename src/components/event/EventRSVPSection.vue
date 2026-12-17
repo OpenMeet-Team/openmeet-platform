@@ -4,8 +4,6 @@
     <EventAttendanceButton
       :event="event"
       :attendee="event.attendee"
-      :is-template-view="isTemplateView"
-      :template-date="templateDate"
       class="action-button"
     />
   </div>
@@ -18,8 +16,6 @@ import EventAttendanceButton from './EventAttendanceButton.vue'
 
 defineProps<{
   event: EventEntity;
-  isTemplateView?: boolean;
-  templateDate?: string | null;
 }>()
 </script>
 

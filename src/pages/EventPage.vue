@@ -25,12 +25,6 @@
             >
               {{ event.name }}
             </div>
-            <!-- Series Information -->
-            <div v-if="event.seriesSlug" class="q-mb-md">
-              <q-badge color="primary" class="q-mb-sm">Part of a Series</q-badge>
-              <div class="text-h6 text-bold">{{ event.series?.name }}</div>
-              <div class="text-body2 q-mt-sm">{{ event.series?.description }}</div>
-            </div>
             <div
               data-cy="event-description"
               class="text-body1 q-mt-md bio-content"
@@ -47,14 +41,10 @@
             <div class="text-h6 q-mb-md">Event Actions</div>
             <div class="column q-gutter-md">
               <!-- RSVP SECTION -->
-              <EventRSVPSection
-                :event="event"
-                :is-template-view="isTemplateView"
-                :template-date="templateDate"
-              />
+              <EventRSVPSection :event="event" />
 
               <!-- EVENT STATUS (only show if there's status to display) -->
-              <div v-if="event.status === 'cancelled' || isTemplateView">
+              <div v-if="event.status === 'cancelled'">
                 <q-separator class="q-my-md" />
 
                 <div class="event-quick-details">
@@ -64,11 +54,6 @@
                       <q-icon name="sym_r_cancel" size="xs" class="q-mr-xs" />
                       Event Cancelled
                     </q-badge>
-                  </div>
-
-                  <div v-if="isTemplateView" class="text-caption text-info q-mb-md">
-                    <q-icon name="sym_r_info" size="xs" class="q-mr-xs" />
-                    This is a future occurrence. Editing or adding attendees will create a scheduled event.
                   </div>
                 </div>
               </div>
@@ -341,9 +326,6 @@
               </q-item-section>
             </q-item>
 
-            <!-- Recurrence information -->
-            <RecurrenceDisplayComponent v-if="event.isRecurring" :event="event" />
-
             <!-- Location and type -->
             <q-item>
               <q-item-section side>
@@ -454,14 +436,10 @@
               <div class="column q-gutter-md">
 
                 <!-- RSVP SECTION -->
-                <EventRSVPSection
-                  :event="event"
-                  :is-template-view="isTemplateView"
-                  :template-date="templateDate"
-                />
+                <EventRSVPSection :event="event" />
 
                 <!-- EVENT STATUS (only show if there's status to display) -->
-                <div v-if="event.status === 'cancelled' || isTemplateView">
+                <div v-if="event.status === 'cancelled'">
                   <q-separator class="q-my-md" />
 
                   <div class="event-quick-details">
@@ -471,11 +449,6 @@
                         <q-icon name="sym_r_cancel" size="xs" class="q-mr-xs" />
                         Event Cancelled
                       </q-badge>
-                    </div>
-
-                    <div v-if="isTemplateView" class="text-caption text-info q-mb-md">
-                      <q-icon name="sym_r_info" size="xs" class="q-mr-xs" />
-                      This is a future occurrence. Editing or adding attendees will create a scheduled event.
                     </div>
                   </div>
                 </div>
@@ -748,9 +721,6 @@
                 </q-item-section>
               </q-item>
 
-              <!-- Recurrence information -->
-              <RecurrenceDisplayComponent v-if="event.isRecurring" :event="event" />
-
               <!-- Location and type -->
               <q-item>
                 <q-item-section side>
@@ -834,68 +804,6 @@
                   </a>
                 </q-item-section>
               </q-item>
-            </q-card-section>
-          </q-card>
-
-          <!-- Series occurrences (Desktop only) -->
-          <q-card v-if="event.seriesSlug" class="q-mb-md gt-xs">
-            <q-card-section>
-              <div class="text-h6 q-mb-md">Upcoming Occurrences</div>
-
-              <q-list bordered separator class="rounded-borders">
-                <q-item
-                  v-for="(occurrence, index) in upcomingOccurrences"
-                  :key="index"
-                  @click="occurrence.eventSlug ? navigateToEvent(occurrence.eventSlug) : handleUnmaterializedEvent(occurrence)"
-                  clickable
-                  v-ripple
-                  :class="[occurrence.eventSlug ? 'scheduled-event' : 'potential-event']"
-                >
-                  <q-item-section avatar>
-                    <q-avatar size="28px" color="primary" text-color="white">
-                      {{ index + 1 }}
-                    </q-avatar>
-                  </q-item-section>
-                  <q-item-section>
-                    <q-item-label>{{ dateFormatting.formatWithTimezone(occurrence.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }, undefined) }}</q-item-label>
-                    <q-item-label caption v-if="occurrence.eventSlug" class="text-positive">
-                      <q-icon name="sym_r_check_circle" size="xs" class="q-mr-xs" />Scheduled event
-                    </q-item-label>
-                    <q-item-label caption v-else class="text-grey-7">
-                      <q-icon name="sym_r_today" size="xs" class="q-mr-xs" />Potential event
-                    </q-item-label>
-                  </q-item-section>
-                  <q-item-section side>
-                    <q-icon
-                      :name="occurrence.eventSlug ? 'sym_r_arrow_forward' : 'sym_r_event_available'"
-                      :color="occurrence.eventSlug ? 'primary' : 'grey-7'"
-                    />
-                  </q-item-section>
-                </q-item>
-
-                <q-item v-if="upcomingOccurrences.length === 0">
-                  <q-item-section>
-                    <q-item-label>No upcoming occurrences found</q-item-label>
-                  </q-item-section>
-                </q-item>
-              </q-list>
-
-              <div class="row justify-between q-mt-sm">
-                <q-btn
-                  flat
-                  color="grey"
-                  label="Refresh Occurrences"
-                  @click="loadUpcomingOccurrences"
-                  class="text-weight-medium text-caption"
-                />
-                <q-btn
-                  flat
-                  color="primary"
-                  label="View Series"
-                  @click="navigateToEventSeries"
-                  icon-right="sym_r_arrow_forward"
-                />
-              </div>
             </q-card-section>
           </q-card>
 
@@ -996,8 +904,6 @@
         </q-card-section>
       </q-card>
     </q-dialog>
-
-    <!-- We're keeping only the future events component and pointer to series, so removing the management dialogs -->
   </q-page>
 </template>
 
@@ -1027,9 +933,7 @@ import {
 import { pluralize } from '../utils/stringUtils'
 import { ensureAbsoluteUrl } from '../utils/urlUtils'
 import EventRSVPSection from '../components/event/EventRSVPSection.vue'
-import RecurrenceDisplayComponent from '../components/event/RecurrenceDisplayComponent.vue'
 import { useAuthStore } from '../stores/auth-store'
-import { EventSeriesService } from '../services/eventSeriesService'
 
 // AT Protocol status display
 const showNotPublishedBadge = computed(() => {
@@ -1073,12 +977,6 @@ import { eventLoadingState } from '../utils/eventLoadingState'
 import { useContactEventOrganizersDialog } from '../composables/useContactEventOrganizersDialog'
 import { logger } from '../utils/logger'
 
-// Define the type for occurrence
-interface SeriesOccurrence {
-  date: Date;
-  eventSlug: string | null;
-}
-
 // Define interface for the attendee status change event
 interface AttendeeStatusChangeDetail {
   eventSlug: string;
@@ -1111,8 +1009,6 @@ const eventImageSrc = computed(() => getImageSrc(event.value?.image))
 
 const similarEvents = ref<EventEntity[]>([])
 const similarEventsLoading = ref(false)
-const upcomingOccurrences = ref([])
-const usingClientSideGeneration = ref(false)
 
 // QR Code and sharing functionality
 const showQRCodePopup = ref(false)
@@ -1285,19 +1181,8 @@ onMounted(async () => {
       // console.log('Using existing event data from store, skipping reload')
     }
 
-    // Then load non-critical data in parallel
-    await Promise.all([
-      // Load similar events
-      loadSimilarEvents(eventSlug),
-
-      // Load series data if applicable
-      useEventStore().event?.seriesSlug ? loadUpcomingOccurrences() : Promise.resolve()
-    ])
-
-    // Log warning for navigation issues
-    if (!useEventStore().event?.seriesSlug && useEventStore().event?.seriesId) {
-      logger.warn('Event has seriesId but no seriesSlug, navigation issues possible')
-    }
+    // Then load non-critical data
+    await loadSimilarEvents(eventSlug)
 
     /**
      * Matrix room joining is delegated to MatrixChatGateway component,
@@ -1356,229 +1241,11 @@ const spotsLeft = computed(() =>
     : 0
 )
 
-// Revert navigateToEventSeries to original
-const navigateToEventSeries = async () => {
-  // Series navigation debug info
-
-  // Primary navigation approach - using seriesSlug
-  if (event.value?.seriesSlug) {
-    const url = `/event-series/${event.value.seriesSlug}`
-    // console.log('Navigating to:', url)
-    router.push(url)
-    return
-  }
-
-  // Fallback - if somehow we have seriesId but no seriesSlug, use the event name
-  // This should rarely happen if the API is working correctly
-  if (event.value?.seriesId && event.value?.name) {
-    logger.warn('No seriesSlug found, using fallback navigation')
-
-    // Create a simple slug from the event name
-    const fallbackSlug = event.value.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-
-    // console.log('No seriesSlug found, trying fallback with event name:', fallbackSlug)
-
-    const url = `/event-series/${fallbackSlug}`
-    // console.log('Navigating to fallback URL:', url)
-    router.push(url)
-    return
-  }
-
-  // As a last resort, go to the events list
-  logger.warn('Unable to navigate to series - missing seriesSlug')
-  router.push('/events')
-}
-
-// Revert handleUnmaterializedEvent to original
-const handleUnmaterializedEvent = (occurrence: SeriesOccurrence) => {
-  // If the event is unmaterialized (no eventSlug), we'll show a temporary view
-  // with option to materialize
-  if (event.value) {
-    // Use query parameter approach for template views
-    router.push({
-      name: 'EventPage',
-      params: { slug: event.value.slug },
-      query: {
-        templateView: 'true',
-        occurrenceDate: occurrence.date.toISOString()
-      }
-    })
-  }
-}
-
-// Revert loadUpcomingOccurrences to original
-const loadUpcomingOccurrences = async () => {
-  if (event.value?.seriesSlug) {
-    try {
-      const seriesSlug = event.value.seriesSlug
-      // console.log('Loading upcoming occurrences for series:', seriesSlug)
-
-      // First, load all materialized events from the series directly
-      // to ensure we don't miss any events with custom dates
-      try {
-        // console.log('Loading all materialized events for series first')
-        const allSeriesEvents = await EventSeriesService.getEventsBySeriesSlug(seriesSlug)
-        // console.log(`Found ${allSeriesEvents.length} materialized events for series`)
-
-        // Create a map of already materialized events by date (roughly)
-        const materializedEvents = new Map()
-
-        // Only include future events
-        const now = new Date()
-        allSeriesEvents
-          .filter(evt => new Date(evt.startDate) > now)
-          .forEach(evt => {
-            // Use date string without time for rough matching
-            const dateKey = new Date(evt.startDate).toISOString().split('T')[0]
-            materializedEvents.set(dateKey, evt)
-          })
-
-        // console.log(`Found ${materializedEvents.size} future materialized events to include`)
-
-        // Now load the series to get the recurrence rule for unmaterialized future occurrences
-        // console.log('Fetching complete series data for recurrence pattern')
-        await EventSeriesService.getBySlug(seriesSlug)
-
-        // Log the recurrence rule for debugging (only in development mode)
-        if (isDevelopmentMode.value) {
-          // console.log('Series recurrence rule:', series.recurrenceRule)
-          // console.log('Series timezone:', series.timeZone)
-          // console.log('USING API-BASED OCCURRENCE GENERATION for all patterns')
-        }
-        usingClientSideGeneration.value = false
-
-        // Get occurrences from the API
-        const response = await EventSeriesService.getOccurrences(seriesSlug, 10, false)
-
-        if (isDevelopmentMode.value && response.length > 0) {
-          // API occurrence debug info available
-        }
-
-        // Filter to future occurrences
-        const apiOccurrences = response
-          .filter(occurrence => new Date(occurrence.date) > now)
-          .map(occurrence => ({
-            date: new Date(occurrence.date),
-            eventSlug: occurrence.event?.slug || null
-          }))
-
-        // Add any materialized events that are not in the API response
-        materializedEvents.forEach((evt) => {
-          // Check if this materialized event is already included
-          const alreadyIncluded = apiOccurrences.some(
-            occ => occ.eventSlug === evt.slug
-          )
-
-          if (!alreadyIncluded) {
-            // Adding missing materialized event from API approach
-            apiOccurrences.push({
-              date: new Date(evt.startDate),
-              eventSlug: evt.slug
-            })
-          }
-        })
-
-        // Sort by date, limit to next 5 occurrences
-        upcomingOccurrences.value = apiOccurrences
-          .sort((a, b) => a.date.getTime() - b.date.getTime())
-          .slice(0, 5)
-
-        if (isDevelopmentMode.value) {
-          // console.log('Final API-based occurrences:', upcomingOccurrences.value)
-        }
-      } catch (err) {
-        logger.error('Error in combined approach, falling back to API only:', err)
-
-        // Fall back to API-only approach if the combined approach fails
-        const response = await EventSeriesService.getOccurrences(seriesSlug, 10)
-
-        // Filter out only future occurrences
-        const now = new Date()
-        upcomingOccurrences.value = response
-          .filter(occurrence => new Date(occurrence.date) > now)
-          .map(occurrence => ({
-            date: new Date(occurrence.date),
-            eventSlug: occurrence.event?.slug || null
-          }))
-          .slice(0, 5) // Limit to next 5 occurrences
-
-        if (isDevelopmentMode.value) {
-          // console.log('Fallback API occurrences:', upcomingOccurrences.value)
-        }
-      }
-
-      // Check if occurrences look weekly or monthly (only in development mode)
-      if (isDevelopmentMode.value && upcomingOccurrences.value.length >= 2) {
-        // Pattern analysis debug info available
-      }
-    } catch (error) {
-      logger.error('Failed to load upcoming occurrences:', error)
-    }
-  }
-}
-
-const navigateToEvent = (eventSlug: string) => {
-  router.push(`/events/${eventSlug}`)
-}
-
-// No longer needed - we always use API generation
-
-// Check if we're in template view mode (showing a future unmaterialized occurrence)
-const isTemplateView = computed(() => {
-  return route.query.templateView === 'true' && !!route.query.occurrenceDate
-})
-
-// Get the projected date for template view
-const templateDate = computed(() => {
-  if (isTemplateView.value && route.query.occurrenceDate) {
-    return route.query.occurrenceDate as string
-  }
-  return null
-})
-
-// Update the handleEditEvent function back to original
-const handleEditEvent = async () => {
-  // If in template view, we need to materialize this event instance first
-  if (isTemplateView.value && templateDate.value && event.value) {
-    try {
-      LoadingBar.start()
-
-      // Use the centralized materialization function with false for auto-navigation
-      const materializedEvent = await useEventStore().actionMaterializeOccurrence(
-        event.value.seriesSlug as string,
-        new Date(templateDate.value).toISOString(),
-        false // Don't navigate automatically, we'll handle it here
-      )
-
-      // Navigate to the newly materialized event edit page
-      if (materializedEvent && materializedEvent.slug) {
-        await router.push({
-          name: 'DashboardEventPage',
-          params: { slug: materializedEvent.slug }
-        })
-      } else {
-        console.error('Failed to materialize event occurrence: No slug returned')
-      }
-    } catch (error) {
-      console.error('Error materializing event occurrence:', error)
-      // Show error notification
-      $q.notify({
-        type: 'negative',
-        message: 'Failed to materialize event: ' + (error.message || 'Unknown error')
-      })
-    } finally {
-      LoadingBar.stop()
-    }
-  } else {
-    // Regular edit for already materialized events
-    router.push({
-      name: 'DashboardEventPage',
-      params: { slug: event.value?.slug }
-    })
-  }
+const handleEditEvent = () => {
+  router.push({
+    name: 'DashboardEventPage',
+    params: { slug: event.value?.slug }
+  })
 }
 
 const handleDuplicateEvent = () => {
@@ -1596,10 +1263,9 @@ const isOwnerOrAdmin = computed(() => {
   if (!userSlug) return false
 
   const isEventOwner = event.value?.user?.slug === userSlug
-  const isSeriesOwner = event.value?.series?.user?.slug === userSlug
   const isAdmin = useEventStore().getterGroupMemberHasPermission(GroupPermission.ManageEvents)
 
-  return isEventOwner || isSeriesOwner || isAdmin
+  return isEventOwner || isAdmin
 })
 
 </script>
@@ -1648,27 +1314,6 @@ const isOwnerOrAdmin = computed(() => {
     margin-left: 0;
     padding-left: 16px;
     color: rgba(0, 0, 0, 0.7);
-  }
-}
-
-.series-occurrences {
-  .scheduled-event {
-    background-color: rgba(33, 150, 83, 0.05);
-    border-left: 3px solid var(--q-positive);
-
-    &:hover {
-      background-color: rgba(33, 150, 83, 0.1);
-    }
-  }
-
-  .potential-event {
-    border-left: 3px solid var(--q-grey-7);
-    opacity: 0.85;
-
-    &:hover {
-      background-color: rgba(0, 0, 0, 0.03);
-      opacity: 1;
-    }
   }
 }
 
@@ -1789,13 +1434,6 @@ const isOwnerOrAdmin = computed(() => {
     /* Make cards more mobile-friendly */
     .q-card {
       margin-bottom: 12px;
-    }
-
-    /* Better spacing for occurrence list */
-    .series-occurrences {
-      .q-list {
-        border-radius: 8px;
-      }
     }
   }
 }

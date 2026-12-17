@@ -58,17 +58,6 @@ const showNotPublishedBadge = computed(() => {
   const hasActiveSession = authStore.user?.atprotoIdentity?.hasActiveSession === true
   return hasActiveSession && !isOnAtproto.value
 })
-
-/**
- * Format a series slug to be more readable
- */
-const formatSeriesSlug = (slug: string): string => {
-  // Convert slug to title case (e.g., "my-event-series" → "My Event Series")
-  return slug
-    .split('-')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ')
-}
 </script>
 
 <template>
@@ -134,14 +123,6 @@ const formatSeriesSlug = (slug: string): string => {
             size="xs"
           />
         </a>
-        <q-badge
-          v-if="event.seriesSlug"
-          color="teal"
-          class="q-ml-sm"
-        >
-          <q-icon name="sym_r_event_repeat" size="xs" class="q-mr-xs" />
-          {{ event.series?.name || formatSeriesSlug(event.seriesSlug) }}
-        </q-badge>
         <q-badge
           v-if="event.attendeesCount"
           color="purple"

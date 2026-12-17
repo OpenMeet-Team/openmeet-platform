@@ -30,13 +30,6 @@ vi.mock('../../../../src/composables/useDateFormatting', () => ({
     searchTimezones: vi.fn()
   }
 }))
-vi.mock('../../../../src/services/eventSeriesService', () => ({
-  EventSeriesService: {
-    getEventsBySeriesSlug: vi.fn().mockResolvedValue([]),
-    getBySlug: vi.fn().mockResolvedValue({ recurrenceRule: null, timeZone: null }),
-    getOccurrences: vi.fn().mockResolvedValue([])
-  }
-}))
 vi.mock('../../../../src/stores/auth-store', () => ({
   useAuthStore: vi.fn(() => ({
     user: { slug: 'test-user-slug', id: 'user-1' },
@@ -100,7 +93,6 @@ describe('EventPageDateDisplay.vue', () => {
     eventStore.getterGroupMemberHasPermission = vi.fn().mockReturnValue(false)
     eventStore.getterUserHasPermission = vi.fn().mockReturnValue(false)
     eventStore.actionGetEventBySlug = vi.fn().mockResolvedValue(undefined)
-    eventStore.actionMaterializeOccurrence = vi.fn().mockResolvedValue({ slug: 'materialized-slug' })
 
     vi.spyOn(dateFormatting, 'getUserTimezone').mockReturnValue('America/New_York')
     vi.spyOn(dateFormatting, 'formatWithTimezone').mockImplementation((date, _options, tz) => {

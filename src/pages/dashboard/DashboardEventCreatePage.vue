@@ -7,7 +7,6 @@
       :initial-date="route.query.date as string"
       :duplicate-event-slug="route.query.duplicate as string"
       @created="onEventCreated"
-      @series-created="handleSeriesCreated"
       @close="onClose" />
   </q-page>
 </template>
@@ -16,7 +15,6 @@
 import EventFormComponent from '../../components/event/EventFormBasicComponent.vue'
 import { useRouter, useRoute } from 'vue-router'
 import DashboardTitle from '../../components/dashboard/DashboardTitle.vue'
-import { EventSeriesEntity } from '../../types/event-series'
 import { EventEntity, GroupEntity } from '../../types'
 import { ref, onMounted } from 'vue'
 import { groupsApi } from '../../api/groups'
@@ -52,24 +50,6 @@ const onEventCreated = (event: EventEntity) => {
     }
   } else {
     console.error('Cannot navigate: event is missing slug property', event)
-  }
-}
-
-// Handle navigation when a series is created
-const handleSeriesCreated = (series: EventSeriesEntity) => {
-  console.log('Series created, trying to navigate to first event:', series)
-  // If the series has events, navigate to the first one
-  if (series.events && series.events.length > 0) {
-    const firstEvent = series.events[0]
-    console.log('Navigating to first event of series:', firstEvent)
-    if (firstEvent.slug) {
-      // Use the router directly for more reliable navigation
-      router.push({ name: 'EventPage', params: { slug: firstEvent.slug } })
-    }
-  } else {
-    console.log('No events in series, going back to dashboard')
-    // Fallback to series page or dashboard if available
-    router.push({ name: 'DashboardEventsPage' })
   }
 }
 
