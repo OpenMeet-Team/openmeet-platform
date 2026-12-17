@@ -11,18 +11,6 @@ import dateFormatting from '../../composables/useDateFormatting'
 import { eventsApi } from '../../api/events'
 
 // Mock services and APIs
-vi.mock('../../services/recurrenceService', () => {
-  return {
-    RecurrenceService: {
-      getUserTimezone: vi.fn(() => 'America/New_York'),
-      getTimezones: vi.fn(() => ['America/New_York', 'Europe/London', 'Pacific/Honolulu']),
-      searchTimezones: vi.fn(query => ['America/New_York', 'Europe/London', 'Pacific/Honolulu'].filter(tz => tz.toLowerCase().includes(query.toLowerCase()))),
-      getTimezoneDisplay: vi.fn(tz => tz ? `${tz} (TEST)` : 'System Default (TEST)')
-      // Add any other methods from the original that might be called
-    }
-  }
-})
-
 vi.mock('../../api/events', () => ({
   eventsApi: {
     create: vi.fn(),
@@ -94,7 +82,6 @@ describe('EventFormBasicComponent.vue - End Date Defaulting', () => {
         stubs: {
           // Stubbing child components that are complex or make their own API calls
           // 'DatetimeComponent': true, // We need to interact with this one
-          RecurrenceComponent: true, // Keep this stubbed for this specific test
           UploadComponent: true,
           LocationComponent: true,
           SpinnerComponent: true,
@@ -219,7 +206,6 @@ describe('EventFormBasicComponent.vue - Initial Field Population and Date/Time E
         stubs: {
           // Do NOT stub DatetimeComponent here so we can use testHelpers in tests
           // DatetimeComponent: true,
-          RecurrenceComponent: true,
           UploadComponent: true,
           LocationComponent: true,
           SpinnerComponent: true,
@@ -446,7 +432,6 @@ describe('EventFormBasicComponent.vue - Publishing when the browser reports no t
       global: {
         plugins: [Quasar],
         stubs: {
-          RecurrenceComponent: true,
           UploadComponent: true,
           LocationComponent: true,
           SpinnerComponent: true,

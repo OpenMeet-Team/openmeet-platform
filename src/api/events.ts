@@ -20,29 +20,6 @@ const createEventApiHeaders = (eventSlug: string) => ({
   headers: { 'x-event-slug': eventSlug }
 })
 
-// Type definitions for recurrence API parameters
-export interface SplitSeriesParams {
-  splitDate: string
-  modifications: Partial<EventEntity>
-}
-
-export interface OccurrencesQueryParams {
-  startDate?: string
-  endDate?: string
-  count?: number
-  includeExcluded?: boolean
-}
-
-export interface EventOccurrence {
-  date: string
-  isExcluded: boolean
-}
-
-export interface ExpandedEventOccurrence {
-  date: string
-  event: EventEntity
-}
-
 export interface AdminMessageResult {
   success: boolean
   messageId: string
@@ -79,8 +56,6 @@ export interface EventApiType {
   uploadImage?: (slug: string, file: File) => Promise<AxiosResponse<unknown>>
   cancel?: (slug: string) => Promise<AxiosResponse<unknown>>
   remove?: (slug: string) => Promise<AxiosResponse<unknown>>
-  // New endpoint to get all events in a series
-  getEventsBySeries: (seriesSlug: string, query?: { page: number, limit: number }) => Promise<AxiosResponse<EventEntity[]>>
   // Activity feed endpoint
   getFeed: (groupSlug: string, eventSlug: string, query?: { limit?: number, offset?: number }) => Promise<AxiosResponse<ActivityFeedEntity[]>>
 
@@ -91,37 +66,6 @@ export interface EventApiType {
 
   // AT Protocol sync
   syncAtproto: (slug: string) => Promise<AxiosResponse<EventEntity>>
-
-  // Recurrence-related methods (deprecated)
-  /**
-   * @deprecated Use eventSeriesApi.getOccurrences instead
-   */
-  getEventOccurrences: (slug: string, query?: OccurrencesQueryParams) => Promise<AxiosResponse<EventOccurrence[]>>
-
-  /**
-   * @deprecated Use eventSeriesApi.getOccurrences instead with expanded option
-   */
-  getExpandedEventOccurrences: (slug: string, query?: OccurrencesQueryParams) => Promise<AxiosResponse<ExpandedEventOccurrence[]>>
-
-  /**
-   * @deprecated Use eventSeriesApi.getOccurrence instead
-   */
-  getEffectiveEventForDate: (slug: string, date: string) => Promise<AxiosResponse<EventEntity>>
-
-  /**
-   * @deprecated Use eventSeriesApi.updateFutureOccurrences instead
-   */
-  splitSeriesAt: (slug: string, params: SplitSeriesParams) => Promise<AxiosResponse<EventEntity>>
-
-  /**
-   * @deprecated No direct equivalent in event series API
-   */
-  addExclusionDate: (slug: string, exclusionDate: string) => Promise<AxiosResponse<void>>
-
-  /**
-   * @deprecated No direct equivalent in event series API
-   */
-  removeExclusionDate: (slug: string, date: string) => Promise<AxiosResponse<void>>
 }
 
 export const eventsApi: EventApiType = {
@@ -152,28 +96,6 @@ export const eventsApi: EventApiType = {
     responseType: 'text',
     headers: { Accept: 'text/calendar' }
   }),
-
-  // Recurrence API methods
-  getEventOccurrences: (slug: string, query?: OccurrencesQueryParams): Promise<AxiosResponse<EventOccurrence[]>> =>
-    api.get<EventOccurrence[]>(`/api/recurrence/${slug}/occurrences`, { params: query }),
-
-  getExpandedEventOccurrences: (slug: string, query?: OccurrencesQueryParams): Promise<AxiosResponse<ExpandedEventOccurrence[]>> =>
-    api.get<ExpandedEventOccurrence[]>(`/api/recurrence/${slug}/expanded-occurrences`, { params: query }),
-
-  getEffectiveEventForDate: (slug: string, date: string): Promise<AxiosResponse<EventEntity>> =>
-    api.get<EventEntity>(`/api/recurrence/${slug}/effective`, { params: { date } }),
-
-  splitSeriesAt: (slug: string, params: SplitSeriesParams): Promise<AxiosResponse<EventEntity>> =>
-    api.post<EventEntity>(`/api/recurrence/${slug}/split`, params),
-
-  addExclusionDate: (slug: string, exclusionDate: string): Promise<AxiosResponse<void>> =>
-    api.patch<void>(`/api/recurrence/${slug}/exclusions`, { exclusionDate }),
-
-  removeExclusionDate: (slug: string, date: string): Promise<AxiosResponse<void>> =>
-    api.patch<void>(`/api/recurrence/${slug}/inclusions`, null, { params: { date } }),
-
-  // New endpoint to get all events in a series
-  getEventsBySeries: (seriesSlug: string, query?: { page: number, limit: number }) => api.get<EventEntity[]>(`/api/events/series/${seriesSlug}/events`, { params: query }),
 
   // Admin messaging endpoints
   sendAdminMessage: (slug: string, data: { subject: string, message: string }): Promise<AxiosResponse<AdminMessageResult>> => api.post(`/api/events/${slug}/admin-message`, data, createEventApiHeaders(slug)),

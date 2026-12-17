@@ -27,14 +27,6 @@ vi.mock('../../../../../src/api/groups', () => ({
   }
 }))
 
-vi.mock('../../../../../src/api/event-series', () => ({
-  eventSeriesApi: {
-    getBySlug: vi.fn(),
-    createSeriesFromEvent: vi.fn(),
-    update: vi.fn()
-  }
-}))
-
 // Mock notification composable
 vi.mock('../../../../../src/composables/useNotification', () => ({
   useNotification: () => ({
@@ -122,7 +114,6 @@ describe('EventFormBasicComponent - Duplication Feature', () => {
           UploadComponent: true,
           LocationComponent: true,
           DatetimeComponent: true,
-          RecurrenceComponent: true,
           SpinnerComponent: true
         }
       }
@@ -205,7 +196,6 @@ describe('EventFormBasicComponent - Duplication Feature', () => {
           UploadComponent: true,
           LocationComponent: true,
           DatetimeComponent: true,
-          RecurrenceComponent: true,
           SpinnerComponent: true
         }
       }
@@ -248,7 +238,6 @@ describe('EventFormBasicComponent - Duplication Feature', () => {
           UploadComponent: true,
           LocationComponent: true,
           DatetimeComponent: true,
-          RecurrenceComponent: true,
           SpinnerComponent: true
         }
       }
@@ -306,7 +295,6 @@ describe('EventFormBasicComponent - Duplication Feature', () => {
           UploadComponent: true,
           LocationComponent: true,
           DatetimeComponent: true,
-          RecurrenceComponent: true,
           SpinnerComponent: true
         }
       }

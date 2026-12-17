@@ -59,14 +59,6 @@ vi.mock('../../../../../src/api/groups', () => ({
   }
 }))
 
-vi.mock('../../../../../src/api/event-series', () => ({
-  eventSeriesApi: {
-    createSeriesFromEvent: vi.fn().mockResolvedValue({
-      data: { slug: 'test-series', name: 'Test Series' }
-    })
-  }
-}))
-
 vi.mock('../../../../../src/services/analyticsService', () => ({
   default: {
     trackEvent: vi.fn()
