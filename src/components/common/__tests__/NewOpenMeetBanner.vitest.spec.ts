@@ -13,7 +13,7 @@ const mountBanner = () => mount(NewOpenMeetBanner, {
 
 describe('NewOpenMeetBanner', () => {
   beforeEach(() => {
-    document.cookie = 'om_new_openmeet_banner_dismissed=; path=/; max-age=0'
+    document.cookie = 'om_openmeet_open_banner_dismissed=; path=/; max-age=0'
   })
 
   it('invites people to the new site', () => {

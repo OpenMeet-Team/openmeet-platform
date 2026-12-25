@@ -31,7 +31,7 @@
 import { ref } from 'vue'
 
 const NEW_SITE = 'https://openmeet.net'
-const COOKIE_NAME = 'om_new_openmeet_banner_dismissed'
+const COOKIE_NAME = 'om_openmeet_open_banner_dismissed'
 
 const dismissed = ref(
   document.cookie.split(';').some(c => c.trim().startsWith(COOKIE_NAME + '='))
