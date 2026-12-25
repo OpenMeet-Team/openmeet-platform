@@ -89,7 +89,8 @@ const routes: RouteRecordRaw[] = [
         children: [
           { path: '', name: 'DashboardGroupsPage', component: () => import('pages/dashboard/group/DashboardGroupsPage.vue') },
           { path: 'all', name: 'DashboardMyGroupsPage', component: () => import('pages/dashboard/group/DashboardMyGroupsPage.vue') },
-          { path: 'create', name: 'DashboardGroupCreatePage', component: () => import('pages/dashboard/group/DashboardGroupCreatePage.vue') },
+          // New groups are made in the new app; the gateway refuses them here as well
+          { path: 'create', name: 'DashboardGroupCreatePage', beforeEnter: () => { window.location.href = 'https://openmeet.net/groups/new'; return false }, component: () => import('pages/dashboard/group/DashboardGroupCreatePage.vue') },
           { path: ':slug', name: 'DashboardGroupPage', component: () => import('pages/dashboard/group/DashboardGroupPage.vue') }
         ]
       },
