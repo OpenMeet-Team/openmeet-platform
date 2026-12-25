@@ -7,12 +7,12 @@
   >
     <div class="row items-center justify-between no-wrap full-width">
       <a
-        :href="POST_URL"
+        :href="NEW_SITE"
         target="_blank"
         rel="noopener"
         class="text-white"
         data-cy="new-openmeet-banner-link"
-      >A new OpenMeet opens soon: what changes for you</a>
+      >The new OpenMeet is open. Join us at openmeet.net</a>
       <q-btn
         flat
         no-caps
@@ -30,7 +30,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-const POST_URL = 'https://openmeet.net/a-new-openmeet'
+const NEW_SITE = 'https://openmeet.net'
 const COOKIE_NAME = 'om_new_openmeet_banner_dismissed'
 
 const dismissed = ref(
