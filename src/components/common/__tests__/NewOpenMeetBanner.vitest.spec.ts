@@ -16,10 +16,12 @@ describe('NewOpenMeetBanner', () => {
     document.cookie = 'om_openmeet_open_banner_dismissed=; path=/; max-age=0'
   })
 
-  it('invites people to the new site', () => {
-    const link = mountBanner().find('[data-cy="new-openmeet-banner-link"]')
+  it('keeps existing groups here and links to the new site for discovery and creation', () => {
+    const banner = mountBanner()
+    expect(banner.text()).toContain('Keep using this site until your group moves.')
+    const link = banner.find('[data-cy="new-openmeet-banner-link"]')
     expect(link.attributes('href')).toBe('https://openmeet.net')
-    expect(link.text()).toBe('The new OpenMeet is open. Join us at openmeet.net')
+    expect(link.text()).toBe('Explore or start a new group at openmeet.net')
   })
 
   it('stays away once dismissed', async () => {

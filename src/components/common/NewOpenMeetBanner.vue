@@ -6,13 +6,16 @@
     data-cy="new-openmeet-banner"
   >
     <div class="row items-center justify-between no-wrap full-width">
-      <a
-        :href="NEW_SITE"
-        target="_blank"
-        rel="noopener"
-        class="text-white"
-        data-cy="new-openmeet-banner-link"
-      >The new OpenMeet is open. Join us at openmeet.net</a>
+      <div>
+        Keep using this site until your group moves.
+        <a
+          :href="NEW_SITE"
+          target="_blank"
+          rel="noopener"
+          class="text-white"
+          data-cy="new-openmeet-banner-link"
+        >Explore or start a new group at openmeet.net</a>
+      </div>
       <q-btn
         flat
         no-caps
